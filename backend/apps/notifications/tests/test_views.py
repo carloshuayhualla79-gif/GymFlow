@@ -1,0 +1,2 @@
+﻿# Tests de endpoints — notifications
+

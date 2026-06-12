@@ -1,0 +1,62 @@
+"""Tests de la API de pagos: creación (admin), filtros, permisos."""
+import pytest
+
+from apps.payments.models import Payment
+from apps.memberships.models import Membership
+
+pytestmark = pytest.mark.django_db
+
+PAYMENTS_URL = "/api/v1/payments/"
+
+
+def test_admin_creates_payment_and_membership(auth, admin_a, gym_a, make_client, make_plan):
+    client = make_client(gym_a)
+    plan = make_plan(gym_a, price="100.00")
+    payload = {
+        "client_id": str(client.id),
+        "plan_id": str(plan.id),
+        "amount": "100.00",
+        "method": "cash",
+    }
+    resp = auth(admin_a).post(PAYMENTS_URL, payload, format="json")
+    assert resp.status_code == 201
+    assert Payment.objects.filter(client=client).count() == 1
+    assert Membership.objects.filter(client=client, status="active").count() == 1
+
+
+def test_trainer_cannot_create_payment(auth, trainer_a, gym_a, make_client, make_plan):
+    client = make_client(gym_a)
+    plan = make_plan(gym_a)
+    payload = {
+        "client_id": str(client.id), "plan_id": str(plan.id),
+        "amount": "80.00", "method": "cash",
+    }
+    resp = auth(trainer_a).post(PAYMENTS_URL, payload, format="json")
+    assert resp.status_code == 403
+
+
+def test_payment_requires_auth(api_client):
+    assert api_client.get(PAYMENTS_URL).status_code == 401
+
+
+def test_list_only_own_gym_payments(auth, admin_a, gym_a, gym_b, make_client, make_plan):
+    from apps.payments.services import PaymentService
+    ca = make_client(gym_a); pa = make_plan(gym_a)
+    cb = make_client(gym_b); pb = make_plan(gym_b)
+    PaymentService.create_with_membership(gym_id=gym_a.id, client_id=ca.id, plan_id=pa.id, amount="80", method="cash")
+    PaymentService.create_with_membership(gym_id=gym_b.id, client_id=cb.id, plan_id=pb.id, amount="80", method="cash")
+
+    resp = auth(admin_a).get(PAYMENTS_URL)
+    assert resp.status_code == 200
+    assert resp.data["count"] == 1
+
+
+def test_filter_by_method(auth, admin_a, gym_a, make_client, make_plan):
+    from apps.payments.services import PaymentService
+    c = make_client(gym_a); p = make_plan(gym_a)
+    PaymentService.create_with_membership(gym_id=gym_a.id, client_id=c.id, plan_id=p.id, amount="80", method="cash")
+    PaymentService.create_with_membership(gym_id=gym_a.id, client_id=c.id, plan_id=p.id, amount="80", method="yape")
+
+    resp = auth(admin_a).get(PAYMENTS_URL, {"method": "yape"})
+    assert resp.status_code == 200
+    assert resp.data["count"] == 1

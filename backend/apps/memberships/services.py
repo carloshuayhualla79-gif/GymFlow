@@ -1,0 +1,51 @@
+from datetime import date, timedelta
+from django.utils import timezone
+from rest_framework.exceptions import ValidationError
+
+from .models import Membership
+
+
+class MembershipService:
+
+    @staticmethod
+    def create_from_plan(client, plan, start_date=None, notes=""):
+        if not plan.is_active:
+            raise ValidationError({"plan": "El plan seleccionado no está activo."})
+        if start_date is None:
+            start_date = date.today()
+        end_date = start_date + timedelta(days=plan.duration_days)
+        return Membership.objects.create(
+            gym=client.gym,
+            client=client,
+            plan=plan,
+            start_date=start_date,
+            end_date=end_date,
+            status=Membership.Status.ACTIVE,
+            notes=notes,
+        )
+
+    @staticmethod
+    def freeze(membership):
+        if membership.status != Membership.Status.ACTIVE:
+            raise ValidationError({"detail": "Solo se puede congelar una membresía activa."})
+        membership.status = Membership.Status.FROZEN
+        membership.frozen_at = timezone.now()
+        membership.save(update_fields=["status", "frozen_at", "updated_at"])
+
+    @staticmethod
+    def unfreeze(membership):
+        if membership.status != Membership.Status.FROZEN:
+            raise ValidationError({"detail": "La membresía no está congelada."})
+        days_frozen = (timezone.now().date() - membership.frozen_at.date()).days
+        membership.frozen_days += days_frozen
+        membership.end_date += timedelta(days=days_frozen)
+        membership.status = Membership.Status.ACTIVE
+        membership.frozen_at = None
+        membership.save(update_fields=["status", "frozen_at", "frozen_days", "end_date", "updated_at"])
+
+    @staticmethod
+    def cancel(membership):
+        if membership.status in (Membership.Status.EXPIRED, Membership.Status.CANCELLED):
+            raise ValidationError({"detail": "La membresía ya está vencida o cancelada."})
+        membership.status = Membership.Status.CANCELLED
+        membership.save(update_fields=["status", "updated_at"])

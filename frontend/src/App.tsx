@@ -1,0 +1,48 @@
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import ProtectedRoute from "@/router/ProtectedRoute";
+import AppLayout from "@/components/layout/AppLayout";
+import Toaster from "@/components/ui/Toaster";
+import LoginPage from "@/pages/LoginPage";
+import DashboardPage from "@/pages/DashboardPage";
+import ClientsPage from "@/pages/ClientsPage";
+import ClientFormPage from "@/pages/ClientFormPage";
+import ClientProfilePage from "@/pages/ClientProfilePage";
+import MembershipsPage from "@/pages/MembershipsPage";
+import PaymentsPage from "@/pages/PaymentsPage";
+import AttendancePage from "@/pages/AttendancePage";
+import StaffPage from "@/pages/StaffPage";
+import GymsPage from "@/pages/GymsPage";
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Toaster />
+      <Routes>
+        {/* Pública */}
+        <Route path="/login" element={<LoginPage />} />
+
+        {/* Protegidas */}
+        <Route element={<ProtectedRoute />}>
+          <Route element={<AppLayout />}>
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/clients" element={<ClientsPage />} />
+            <Route path="/clients/new" element={<ClientFormPage />} />
+            <Route path="/clients/:id" element={<ClientProfilePage />} />
+            <Route path="/clients/:id/edit" element={<ClientFormPage />} />
+            <Route path="/memberships" element={<MembershipsPage />} />
+            <Route path="/payments" element={<PaymentsPage />} />
+            <Route path="/attendance" element={<AttendancePage />} />
+            <Route path="/staff" element={<StaffPage />} />
+            <Route path="/gyms" element={<GymsPage />} />
+          </Route>
+        </Route>
+
+        {/* Raíz → dashboard */}
+        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+
+        {/* 404 → dashboard */}
+        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}

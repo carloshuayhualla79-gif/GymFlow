@@ -1,0 +1,117 @@
+@import "tailwindcss";
+
+/*
+  Sistema visual "Barrio" — calidez peruana, profesional y cercana.
+  Redefinimos los tokens de color de Tailwind (slate→tierra, blue→terracota,
+  white→blanco cálido, emerald→oliva, red→ladrillo) para que TODA la app
+  adopte la paleta sin reescribir cada componente. Tipografía: Fraunces
+  (títulos, serif suave con carácter) + Hanken Grotesk (cuerpo, sans cálido).
+*/
+@theme {
+  --font-sans: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fraunces", ui-serif, Georgia, serif;
+
+  /* Blanco cálido: tiñe todas las superficies (cards, modales) */
+  --color-white: #fffcf8;
+
+  /* Neutral → tierra / arcilla (reemplaza slate) */
+  --color-slate-50: #faf6f0;
+  --color-slate-100: #f2eae0;
+  --color-slate-200: #e6d9cb;
+  --color-slate-300: #d4c4b2;
+  --color-slate-400: #a8917a;
+  --color-slate-500: #7c6450;
+  --color-slate-600: #5f4a39;
+  --color-slate-700: #473628;
+  --color-slate-800: #33271c;
+  --color-slate-900: #241b12;
+
+  /* Primario → terracota / arcilla (reemplaza blue) */
+  --color-blue-50: #fbede6;
+  --color-blue-100: #f6d8c8;
+  --color-blue-200: #efbba1;
+  --color-blue-300: #e59b79;
+  --color-blue-400: #dc7e55;
+  --color-blue-500: #ce5e33;
+  --color-blue-600: #be4d26;
+  --color-blue-700: #9e3d1e;
+  --color-blue-800: #7c301a;
+  --color-blue-900: #5c2514;
+
+  /* Éxito / activo → verde oliva cálido (reemplaza emerald) */
+  --color-emerald-50: #eef2e4;
+  --color-emerald-100: #dfe9c9;
+  --color-emerald-200: #c7d9a3;
+  --color-emerald-500: #6f9442;
+  --color-emerald-600: #5c7c36;
+  --color-emerald-700: #49642c;
+  --color-emerald-800: #3a5024;
+
+  /* Peligro → ladrillo cálido (reemplaza red, distinto del terracota) */
+  --color-red-50: #fceae5;
+  --color-red-100: #f9d5cc;
+  --color-red-500: #df4632;
+  --color-red-600: #c8341f;
+  --color-red-700: #a52819;
+
+  /* Sombra cálida (tinte marrón en vez de negro puro) */
+  --shadow-warm: 0 4px 24px -6px rgba(94, 60, 40, 0.18);
+  --shadow-warm-lg: 0 18px 50px -12px rgba(94, 60, 40, 0.28);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scrollbar-color: var(--color-slate-300) transparent;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  /* Fondo crema con una textura cálida muy sutil */
+  background-color: #f6efe5;
+  background-image:
+    radial-gradient(at 100% 0%, rgba(206, 94, 51, 0.06) 0px, transparent 50%),
+    radial-gradient(at 0% 100%, rgba(111, 148, 66, 0.05) 0px, transparent 50%);
+  color: var(--color-slate-700);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Títulos de página y marca en la fuente display (serif cálido) */
+h1,
+h2 {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+/* Utilidad para aplicar la display font puntualmente */
+.font-display {
+  font-family: var(--font-display);
+}
+
+::selection {
+  background: var(--color-blue-200);
+  color: var(--color-blue-900);
+}
+
+/* Scrollbar cálida y delgada */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-slate-300);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-slate-400);
+  background-clip: content-box;
+}

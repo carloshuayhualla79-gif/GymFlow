@@ -1,0 +1,17 @@
+[run]
+omit =
+    */migrations/*
+    */tests/*
+    */management/*
+    */__init__.py
+    */apps.py
+    */admin.py
+    */tasks.py
+    config/*
+    manage.py
+
+[report]
+exclude_lines =
+    pragma: no cover
+    raise NotImplementedError
+    if __name__ == .__main__.:

@@ -1,0 +1,64 @@
+from datetime import date, timedelta
+
+from django.db import IntegrityError
+from rest_framework.exceptions import ValidationError
+
+from apps.clients.models import Client
+from apps.memberships.models import Membership
+from .models import Attendance
+
+
+class DuplicateCheckInError(Exception):
+    pass
+
+
+class AttendanceService:
+
+    @staticmethod
+    def check_in(gym_id, client_id, method=Attendance.Method.MANUAL, registered_by=None, notes=""):
+        try:
+            client = Client.objects.get(pk=client_id, gym_id=gym_id, deleted_at__isnull=True)
+        except Client.DoesNotExist:
+            raise ValidationError({"client_id": "Cliente no encontrado en este gimnasio."})
+
+        today = date.today()
+        if Attendance.objects.filter(gym_id=gym_id, client=client, check_in_time__date=today).exists():
+            raise DuplicateCheckInError()
+
+        has_active = Membership.objects.filter(
+            client=client, gym_id=gym_id, status=Membership.Status.ACTIVE
+        ).exists()
+
+        if not has_active:
+            return None, {"access_granted": False, "message": "Sin membresía activa. Acceso denegado."}
+
+        try:
+            record = Attendance.objects.create(
+                gym_id=gym_id,
+                client=client,
+                check_in_method=method,
+                registered_by=registered_by,
+                notes=notes,
+            )
+        except IntegrityError:
+            raise DuplicateCheckInError()
+
+        return record, {"access_granted": True, "message": f"Bienvenido/a, {client.first_name}!"}
+
+    @staticmethod
+    def get_at_risk(gym_id):
+        cutoff = date.today() - timedelta(days=14)
+        checked_in_ids = (
+            Attendance.objects.filter(gym_id=gym_id, check_in_time__date__gte=cutoff)
+            .values_list("client_id", flat=True)
+            .distinct()
+        )
+        return (
+            Client.objects.filter(
+                gym_id=gym_id,
+                status=Client.Status.ACTIVE,
+                deleted_at__isnull=True,
+            )
+            .exclude(id__in=checked_in_ids)
+            .order_by("first_name", "last_name")
+        )

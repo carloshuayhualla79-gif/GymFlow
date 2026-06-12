@@ -1,0 +1,81 @@
+from django.db import transaction
+from django.db.models import Count, Q
+from rest_framework import viewsets, mixins, status
+from rest_framework.decorators import action
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+
+from apps.users.models import User
+from core.permissions import IsSuperAdmin
+from .models import Gym
+from .serializers import GymSerializer, GymOnboardSerializer
+
+
+class GymViewSet(
+    mixins.ListModelMixin,
+    mixins.CreateModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.UpdateModelMixin,
+    viewsets.GenericViewSet,
+):
+    serializer_class = GymSerializer
+    permission_classes = [IsAuthenticated, IsSuperAdmin]
+    queryset = Gym.objects.all()
+
+    def get_queryset(self):
+        user = self.request.user
+        qs = Gym.objects.annotate(
+            client_count_annotated=Count(
+                "clients", filter=Q(clients__deleted_at__isnull=True)
+            )
+        )
+        if user.role == "superadmin":
+            return qs.order_by("-created_at")
+        # admin/trainer solo ven su propio gym
+        if user.gym_id:
+            return qs.filter(pk=user.gym_id)
+        return qs.none()
+
+    def get_permissions(self):
+        # superadmin: CRUD + onboard; admin/trainer: solo lectura de su gym
+        if self.action in ("list", "retrieve"):
+            return [IsAuthenticated()]
+        return [IsAuthenticated(), IsSuperAdmin()]
+
+    @action(detail=False, methods=["post"])
+    def onboard(self, request):
+        """
+        Da de alta un gimnasio nuevo + su primer administrador en una sola
+        transacción. Solo superadmin. Devuelve las credenciales para entregar.
+        """
+        serializer = GymOnboardSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        with transaction.atomic():
+            gym = Gym.objects.create(
+                name=data["gym_name"],
+                phone=data.get("phone", ""),
+                address=data.get("address", ""),
+            )
+            admin = User.objects.create_user(
+                email=data["admin_email"],
+                password=data["admin_password"],
+                first_name=data["admin_first_name"],
+                last_name=data["admin_last_name"],
+                role=User.Role.ADMIN,
+                gym=gym,
+                is_active=True,
+            )
+
+        return Response(
+            {
+                "gym": GymSerializer(gym, context={"request": request}).data,
+                "admin": {
+                    "id": str(admin.id),
+                    "full_name": admin.get_full_name(),
+                    "email": admin.email,
+                },
+            },
+            status=status.HTTP_201_CREATED,
+        )

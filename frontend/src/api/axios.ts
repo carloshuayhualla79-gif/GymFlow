@@ -1,0 +1,90 @@
+import axios, { type InternalAxiosRequestConfig } from "axios";
+import { useAuthStore } from "@/store/authStore";
+
+const api = axios.create({
+  baseURL: `${import.meta.env.VITE_API_URL ?? ""}/api/v1`,
+  headers: { "Content-Type": "application/json" },
+});
+
+// ── Request: inyecta Bearer token ─────────────────────────────────────────────
+api.interceptors.request.use((config) => {
+  const token = useAuthStore.getState().token;
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+// ── Refresh token queue ───────────────────────────────────────────────────────
+type QueueItem = { resolve: (token: string) => void; reject: (err: unknown) => void };
+
+let isRefreshing = false;
+let failedQueue: QueueItem[] = [];
+
+function processQueue(error: unknown, newToken: string | null) {
+  failedQueue.forEach((item) => {
+    if (error) item.reject(error);
+    else item.resolve(newToken!);
+  });
+  failedQueue = [];
+}
+
+function forceLogout() {
+  useAuthStore.getState().logout();
+  window.location.replace("/login");
+}
+
+// ── Response: manejo de 401 con refresh automático ────────────────────────────
+api.interceptors.response.use(
+  (res) => res,
+  async (error) => {
+    const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
+    const isAuthEndpoint = originalRequest.url?.includes("/auth/");
+
+    if (error.response?.status !== 401 || isAuthEndpoint || originalRequest._retry) {
+      return Promise.reject(error);
+    }
+
+    // Si ya hay un refresh en curso, encolar este request
+    if (isRefreshing) {
+      return new Promise<string>((resolve, reject) => {
+        failedQueue.push({ resolve, reject });
+      }).then((newToken) => {
+        originalRequest.headers.Authorization = `Bearer ${newToken}`;
+        return api(originalRequest);
+      });
+    }
+
+    originalRequest._retry = true;
+    isRefreshing = true;
+
+    const refreshToken = useAuthStore.getState().refreshToken;
+
+    if (!refreshToken) {
+      isRefreshing = false;
+      forceLogout();
+      return Promise.reject(error);
+    }
+
+    try {
+      // Llamada directa con axios base para evitar el interceptor de request
+      const { data } = await axios.post("/api/v1/auth/token/refresh/", {
+        refresh: refreshToken,
+      });
+
+      useAuthStore.getState().setToken(data.access);
+      processQueue(null, data.access);
+
+      originalRequest.headers.Authorization = `Bearer ${data.access}`;
+      return api(originalRequest);
+    } catch (refreshError) {
+      processQueue(refreshError, null);
+      forceLogout();
+      return Promise.reject(refreshError);
+    } finally {
+      isRefreshing = false;
+    }
+  }
+);
+
+export default api;

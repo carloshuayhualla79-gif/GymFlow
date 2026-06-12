@@ -1,0 +1,95 @@
+from .base import *  # noqa: F401, F403
+from decouple import config
+import sentry_sdk
+from sentry_sdk.integrations.django import DjangoIntegration
+
+DEBUG = False
+
+# ── Email (SMTP) ──────────────────────────────────────────────────────────────
+# Si EMAIL_HOST está definido, se envían correos reales por SMTP (Gmail, Mailgun,
+# etc.). Si no, se usa el backend de consola para que `send_expiry_alerts` no
+# falle al intentar conectarse a un servidor inexistente.
+EMAIL_HOST = config("EMAIL_HOST", default="")
+if EMAIL_HOST:
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+    EMAIL_PORT = config("EMAIL_PORT", default=587, cast=int)
+    EMAIL_HOST_USER = config("EMAIL_HOST_USER", default="")
+    EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD", default="")
+    EMAIL_USE_TLS = config("EMAIL_USE_TLS", default=True, cast=bool)
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+
+# ── Seguridad ─────────────────────────────────────────────────────────────────
+SECURE_SSL_REDIRECT = True
+SECURE_HSTS_SECONDS = 31536000
+SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+SECURE_HSTS_PRELOAD = True
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_SECURE = True
+
+# ── Storage: Cloudflare R2 (opcional) ─────────────────────────────────────────
+# El MVP difiere la subida de fotos, así que R2 es opcional: si las variables no
+# están definidas, el servidor arranca igual usando almacenamiento local para
+# archivos (los estáticos siempre van por WhiteNoise). Cuando se habilite el
+# upload de fotos, basta con definir las R2_* en el entorno.
+R2_ACCESS_KEY_ID = config("R2_ACCESS_KEY_ID", default="")
+_USE_R2 = bool(R2_ACCESS_KEY_ID)
+
+if _USE_R2:
+    AWS_ACCESS_KEY_ID = R2_ACCESS_KEY_ID
+    AWS_SECRET_ACCESS_KEY = config("R2_SECRET_ACCESS_KEY")
+    AWS_STORAGE_BUCKET_NAME = config("R2_BUCKET_NAME")
+    AWS_S3_ENDPOINT_URL = f"https://{config('R2_ACCOUNT_ID')}.r2.cloudflarestorage.com"
+    AWS_S3_CUSTOM_DOMAIN = config("R2_PUBLIC_URL")
+    AWS_DEFAULT_ACL = "public-read"
+    AWS_S3_FILE_OVERWRITE = False
+    _DEFAULT_STORAGE = "storages.backends.s3boto3.S3Boto3Storage"
+else:
+    _DEFAULT_STORAGE = "django.core.files.storage.FileSystemStorage"
+
+STORAGES = {
+    "default": {"BACKEND": _DEFAULT_STORAGE},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+}
+
+# ── Sentry ────────────────────────────────────────────────────────────────────
+# MVP: sin Redis — cache en memoria del proceso (suficiente para 3 pilotos)
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "gymflow-locmem",
+    }
+}
+
+sentry_sdk.init(
+    dsn=config("SENTRY_DSN", default=""),
+    integrations=[DjangoIntegration()],
+    traces_sample_rate=0.1,
+    profiles_sample_rate=0.1,
+    environment=config("SENTRY_ENVIRONMENT", default="production"),
+    send_default_pii=False,
+)
+
+# ── Logging estructurado JSON (para Render / Datadog / Papertrail) ────────────
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "json": {
+            "()": "pythonjsonlogger.jsonlogger.JsonFormatter",
+            "format": "%(asctime)s %(levelname)s %(name)s %(message)s",
+        }
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "json",
+        }
+    },
+    "root": {"handlers": ["console"], "level": "INFO"},
+    "loggers": {
+        "django": {"handlers": ["console"], "level": "WARNING", "propagate": False},
+        "celery": {"handlers": ["console"], "level": "INFO", "propagate": False},
+    },
+}

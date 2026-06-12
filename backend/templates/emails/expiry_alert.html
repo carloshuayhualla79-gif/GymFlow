@@ -1,0 +1,53 @@
+{% extends "base_email.html" %}
+
+{% block subject %}Membresías por vencer — {{ gym_name }}{% endblock %}
+
+{% block content %}
+<p style="color:#333; font-size:16px; margin:0 0 8px;">Hola{% if admin_name %}, {{ admin_name }}{% endif %}:</p>
+
+<p style="color:#555; font-size:14px; line-height:1.6; margin:0 0 24px;">
+  Estos <strong>{{ count }}</strong> cliente{{ count|pluralize }} de
+  <strong>{{ gym_name }}</strong> tiene{{ count|pluralize:"n" }} una membresía
+  que vence en los próximos 7 días. Contáctalos para renovar y mejorar la retención.
+</p>
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+       style="border-collapse:collapse; font-size:14px;">
+  <thead>
+    <tr style="background:#f8fafc; text-align:left;">
+      <th style="padding:10px 12px; color:#64748b; font-weight:600; border-bottom:2px solid #e2e8f0;">Cliente</th>
+      <th style="padding:10px 12px; color:#64748b; font-weight:600; border-bottom:2px solid #e2e8f0;">Plan</th>
+      <th style="padding:10px 12px; color:#64748b; font-weight:600; border-bottom:2px solid #e2e8f0; text-align:right;">Vence</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for item in items %}
+    <tr>
+      <td style="padding:10px 12px; color:#1e293b; border-bottom:1px solid #f1f5f9;">
+        {{ item.client_name }}
+        <span style="color:#94a3b8; font-size:12px;">({{ item.client_code }})</span>
+      </td>
+      <td style="padding:10px 12px; color:#475569; border-bottom:1px solid #f1f5f9;">
+        {{ item.plan_name|default:"—" }}
+      </td>
+      <td style="padding:10px 12px; border-bottom:1px solid #f1f5f9; text-align:right;">
+        {% if item.days_remaining <= 0 %}
+          <span style="background:#fee2e2; color:#b91c1c; padding:3px 8px; border-radius:9999px; font-size:12px; font-weight:600;">Hoy</span>
+        {% elif item.days_remaining == 1 %}
+          <span style="background:#fef3c7; color:#b45309; padding:3px 8px; border-radius:9999px; font-size:12px; font-weight:600;">Mañana</span>
+        {% else %}
+          <span style="background:#fef3c7; color:#b45309; padding:3px 8px; border-radius:9999px; font-size:12px; font-weight:600;">{{ item.days_remaining }} días</span>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<div style="text-align:center; margin-top:28px;">
+  <a href="{{ dashboard_url }}"
+     style="display:inline-block; background:#6366f1; color:#fff; text-decoration:none; padding:12px 24px; border-radius:8px; font-size:14px; font-weight:600;">
+    Abrir GymFlow
+  </a>
+</div>
+{% endblock %}

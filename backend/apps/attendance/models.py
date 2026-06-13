@@ -8,6 +8,7 @@ class Attendance(models.Model):
     class Method(models.TextChoices):
         MANUAL = "manual", "Manual"
         QR = "qr", "QR"
+        CARD = "card", "Tarjeta"
         APP = "app", "App"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

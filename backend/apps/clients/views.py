@@ -8,7 +8,7 @@ from rest_framework.parsers import MultiPartParser
 
 from core.mixins import GymScopedMixin, resolve_gym_id
 from core.permissions import IsGymAdmin, IsTrainer
-from apps.memberships.models import Membership
+from apps.memberships.models import Membership, MembershipPlan
 from apps.gyms.models import Gym
 from .models import Client
 from .serializers import ClientSerializer
@@ -126,7 +126,7 @@ class ClientImportView(APIView):
 
         col = {name: idx for idx, name in enumerate(headers)}
 
-        created, skipped, errors = 0, 0, []
+        created, skipped, memberships_created, errors = 0, 0, 0, []
 
         for row_num, row in enumerate(rows[1:], start=2):
             def get(field):
@@ -162,7 +162,7 @@ class ClientImportView(APIView):
                     pass
 
             client_code = generate_client_code(gym)
-            Client.objects.create(
+            client = Client.objects.create(
                 gym=gym,
                 client_code=client_code,
                 first_name=first_name,
@@ -176,9 +176,67 @@ class ClientImportView(APIView):
             )
             created += 1
 
+            # ── Membresía opcional ────────────────────────────────────────────
+            plan_name = get("plan")
+            if plan_name:
+                start_date = self._parse_date(row, col, "fecha_inicio")
+                end_date = self._parse_date(row, col, "fecha_fin")
+
+                # Precio / duración para crear el plan si no existe
+                try:
+                    price = float(get("precio_plan")) if get("precio_plan") else 0
+                except ValueError:
+                    price = 0
+                try:
+                    duration_days = int(float(get("duracion_dias"))) if get("duracion_dias") else 30
+                except ValueError:
+                    duration_days = 30
+
+                plan, _ = MembershipPlan.objects.get_or_create(
+                    gym=gym,
+                    name=plan_name,
+                    defaults={"price": price, "duration_days": duration_days},
+                )
+
+                if not start_date:
+                    start_date = timezone.now().date()
+                if not end_date:
+                    from datetime import timedelta
+                    end_date = start_date + timedelta(days=plan.duration_days)
+
+                mem_status = (
+                    Membership.Status.EXPIRED
+                    if end_date < timezone.now().date()
+                    else Membership.Status.ACTIVE
+                )
+                Membership.objects.create(
+                    gym=gym,
+                    client=client,
+                    plan=plan,
+                    start_date=start_date,
+                    end_date=end_date,
+                    status=mem_status,
+                )
+                memberships_created += 1
+
         return Response({
             "created": created,
             "skipped": skipped,
+            "memberships_created": memberships_created,
             "errors": errors,
             "total_rows": len(rows) - 1,
         }, status=status.HTTP_200_OK)
+
+    @staticmethod
+    def _parse_date(row, col, field):
+        if col.get(field) is None or not row[col[field]]:
+            return None
+        val = row[col[field]]
+        try:
+            if hasattr(val, "date"):
+                return val.date()
+            from datetime import date
+            parts = str(val).split("-")
+            return date(int(parts[0]), int(parts[1]), int(parts[2]))
+        except Exception:
+            return None

@@ -29,6 +29,7 @@ function extractError(err: unknown, fallback: string): string {
 type ImportResult = {
   created: number;
   skipped: number;
+  memberships_created: number;
   total_rows: number;
   errors: { fila: number; error: string }[];
 };
@@ -92,6 +93,15 @@ function ImportModal({ onClose }: { onClose: () => void }) {
               <p className="text-xs text-slate-400 mt-2">
                 tipo_documento: <code>dni</code>, <code>ce</code>, <code>passport</code>, <code>ruc</code>, <code>other</code>
               </p>
+              <p className="font-medium text-slate-700 pt-2">Membresía (opcional):</p>
+              <div className="grid grid-cols-2 gap-x-4 mt-1 font-mono text-xs text-slate-500">
+                <span>• plan</span><span>• precio_plan</span>
+                <span>• duracion_dias</span><span>• fecha_inicio</span>
+                <span>• fecha_fin</span>
+              </div>
+              <p className="text-xs text-slate-400 mt-2">
+                Si incluyes <code>plan</code>, se crea la membresía. El estado (activa/vencida) se calcula con <code>fecha_fin</code>.
+              </p>
             </div>
           )}
           {result && (
@@ -100,10 +110,14 @@ function ImportModal({ onClose }: { onClose: () => void }) {
                 <CheckCircle size={18} />
                 <span className="font-medium">Importación completada</span>
               </div>
-              <div className="grid grid-cols-3 gap-3 text-center">
+              <div className="grid grid-cols-4 gap-2 text-center">
                 <div className="bg-green-50 rounded-lg p-3">
                   <p className="text-2xl font-bold text-green-700">{result.created}</p>
                   <p className="text-xs text-green-600 mt-0.5">Creados</p>
+                </div>
+                <div className="bg-blue-50 rounded-lg p-3">
+                  <p className="text-2xl font-bold text-blue-700">{result.memberships_created}</p>
+                  <p className="text-xs text-blue-600 mt-0.5">Membresías</p>
                 </div>
                 <div className="bg-slate-50 rounded-lg p-3">
                   <p className="text-2xl font-bold text-slate-600">{result.skipped}</p>

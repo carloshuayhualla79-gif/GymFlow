@@ -62,6 +62,25 @@ class ClientViewSet(GymScopedMixin, viewsets.ModelViewSet):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+class ClientDeleteAllView(APIView):
+    permission_classes = [IsAuthenticated, IsGymAdmin]
+
+    def delete(self, request):
+        gym_id = resolve_gym_id(request)
+        if not gym_id:
+            return Response({"error": "Se requiere gym_id."}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            gym = Gym.objects.get(pk=gym_id)
+        except Gym.DoesNotExist:
+            return Response({"error": "Gimnasio no encontrado."}, status=status.HTTP_404_NOT_FOUND)
+
+        updated = Client.objects.filter(gym=gym, deleted_at__isnull=True).update(
+            deleted_at=timezone.now(),
+            status=Client.Status.INACTIVE,
+        )
+        return Response({"deleted": updated}, status=status.HTTP_200_OK)
+
+
 class ClientImportView(APIView):
     permission_classes = [IsAuthenticated, IsGymAdmin]
     parser_classes = [MultiPartParser]

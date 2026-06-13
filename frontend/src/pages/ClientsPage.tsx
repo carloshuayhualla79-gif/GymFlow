@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, UserPlus, ChevronLeft, ChevronRight, Users, Upload, X, CheckCircle, AlertCircle, Loader2 } from "lucide-react";
+import { Search, UserPlus, ChevronLeft, ChevronRight, Users, Upload, X, CheckCircle, AlertCircle, Loader2, Trash2 } from "lucide-react";
 import { useClients } from "@/api/clients";
 import { useDebounce } from "@/hooks/useDebounce";
 import MembershipBadge from "@/components/clients/MembershipBadge";
@@ -182,12 +182,107 @@ function ImportModal({ onClose }: { onClose: () => void }) {
   );
 }
 
+function DeleteAllModal({ total, onClose }: { total: number; onClose: () => void }) {
+  const [loading, setLoading] = useState(false);
+  const [done, setDone] = useState(false);
+  const [deleted, setDeleted] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState("");
+  const gymId = useAuthStore((s) => s.user?.gym_id);
+  const queryClient = useQueryClient();
+
+  const handleDelete = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const params = gymId ? `?gym_id=${gymId}` : "";
+      const { data } = await api.delete<{ deleted: number }>(`/clients/delete-all/${params}`);
+      setDeleted(data.deleted);
+      setDone(true);
+      queryClient.invalidateQueries({ queryKey: ["clients"] });
+    } catch {
+      setError("Error al eliminar los clientes. Intenta de nuevo.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm">
+        <div className="flex items-center justify-between p-5 border-b border-slate-100">
+          <div className="flex items-center gap-2">
+            <Trash2 size={18} className="text-red-500" />
+            <h3 className="font-semibold text-slate-800">Eliminar todos los clientes</h3>
+          </div>
+          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 transition-colors">
+            <X size={20} />
+          </button>
+        </div>
+
+        <div className="p-5 space-y-4">
+          {done ? (
+            <div className="text-center py-4">
+              <div className="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-3">
+                <CheckCircle size={24} className="text-green-600" />
+              </div>
+              <p className="font-medium text-slate-800">{deleted} clientes eliminados</p>
+              <p className="text-sm text-slate-500 mt-1">La lista de clientes está vacía ahora.</p>
+            </div>
+          ) : (
+            <>
+              <div className="bg-red-50 border border-red-100 rounded-lg p-3 text-sm text-red-700">
+                Esta acción eliminará <span className="font-bold">{total} clientes</span> del gimnasio. No se puede deshacer.
+              </div>
+              <div>
+                <label className="block text-sm text-slate-600 mb-1.5">
+                  Escribe <span className="font-mono font-bold text-slate-800">ELIMINAR</span> para confirmar
+                </label>
+                <input
+                  type="text"
+                  value={confirm}
+                  onChange={(e) => setConfirm(e.target.value)}
+                  placeholder="ELIMINAR"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-400"
+                />
+              </div>
+              {error && (
+                <div className="flex items-center gap-2 text-red-700 bg-red-50 rounded-lg px-3 py-2 text-sm">
+                  <AlertCircle size={16} />
+                  {error}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
+        <div className="flex justify-end gap-2 px-5 pb-5">
+          <button onClick={onClose} className="px-4 py-2 text-sm text-slate-600 hover:text-slate-800 transition-colors">
+            {done ? "Cerrar" : "Cancelar"}
+          </button>
+          {!done && (
+            <button
+              onClick={handleDelete}
+              disabled={confirm !== "ELIMINAR" || loading}
+              className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg transition-colors"
+            >
+              {loading ? <Loader2 size={15} className="animate-spin" /> : <Trash2 size={15} />}
+              {loading ? "Eliminando…" : "Eliminar todos"}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function ClientsPage() {
   const navigate = useNavigate();
   const [searchInput, setSearchInput] = useState("");
   const [status, setStatus] = useState<ClientStatus | "">("");
   const [page, setPage] = useState(1);
   const [showImport, setShowImport] = useState(false);
+  const [showDeleteAll, setShowDeleteAll] = useState(false);
 
   const search = useDebounce(searchInput, 300);
 
@@ -213,6 +308,7 @@ export default function ClientsPage() {
   return (
     <div>
       {showImport && <ImportModal onClose={() => setShowImport(false)} />}
+      {showDeleteAll && <DeleteAllModal total={total} onClose={() => setShowDeleteAll(false)} />}
 
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
@@ -225,6 +321,15 @@ export default function ClientsPage() {
           )}
         </div>
         <div className="flex items-center gap-2">
+          {total > 0 && (
+            <button
+              onClick={() => setShowDeleteAll(true)}
+              className="flex items-center gap-1.5 border border-red-200 hover:border-red-400 text-red-600 text-sm font-medium px-3.5 py-2 rounded-lg transition-colors"
+            >
+              <Trash2 size={16} />
+              Eliminar todos
+            </button>
+          )}
           <button
             onClick={() => setShowImport(true)}
             className="flex items-center gap-1.5 border border-slate-300 hover:border-slate-400 text-slate-700 text-sm font-medium px-3.5 py-2 rounded-lg transition-colors"

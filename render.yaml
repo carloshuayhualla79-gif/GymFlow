@@ -48,7 +48,7 @@ services:
         destination: /index.html
     envVars:
       - key: VITE_API_URL
-        value: https://gymflow-api.onrender.com
+        value: https://gymflow-api-vkct.onrender.com
 
 databases:
   - name: gymflow-db

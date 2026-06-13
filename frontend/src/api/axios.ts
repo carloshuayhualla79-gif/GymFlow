@@ -67,10 +67,13 @@ api.interceptors.response.use(
     }
 
     try {
-      // Llamada directa con axios base para evitar el interceptor de request
-      const { data } = await axios.post("/api/v1/auth/token/refresh/", {
-        refresh: refreshToken,
-      });
+      // Llamada directa con axios base para evitar el interceptor de request.
+      // Usa la URL absoluta del backend: en producción el frontend vive en otro
+      // dominio, así que una ruta relativa apuntaría al sitio estático y fallaría.
+      const { data } = await axios.post(
+        `${import.meta.env.VITE_API_URL ?? ""}/api/v1/auth/token/refresh/`,
+        { refresh: refreshToken }
+      );
 
       useAuthStore.getState().setToken(data.access);
       processQueue(null, data.access);

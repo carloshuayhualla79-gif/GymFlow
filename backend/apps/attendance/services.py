@@ -25,12 +25,28 @@ class AttendanceService:
         if Attendance.objects.filter(gym_id=gym_id, client=client, check_in_time__date=today).exists():
             raise DuplicateCheckInError()
 
+        # Vigente = activa Y aún no vencida por fecha (cubre el caso de que el
+        # cron de expiración no haya corrido, p. ej. en plan free).
         has_active = Membership.objects.filter(
-            client=client, gym_id=gym_id, status=Membership.Status.ACTIVE
+            client=client, gym_id=gym_id,
+            status=Membership.Status.ACTIVE,
+            end_date__gte=today,
         ).exists()
 
         if not has_active:
-            return None, {"access_granted": False, "message": "Sin membresía activa. Acceso denegado."}
+            # Distinguir entre "tiene una membresía vencida" y "nunca tuvo".
+            latest = (
+                Membership.objects.filter(client=client, gym_id=gym_id)
+                .order_by("-end_date")
+                .first()
+            )
+            if latest and latest.end_date < today:
+                message = f"Membresía vencida el {latest.end_date.strftime('%d/%m/%Y')}. Acceso denegado."
+            elif latest:
+                message = "Membresía no vigente. Acceso denegado."
+            else:
+                message = "Sin membresía. Acceso denegado."
+            return None, {"access_granted": False, "message": message}
 
         try:
             record = Attendance.objects.create(

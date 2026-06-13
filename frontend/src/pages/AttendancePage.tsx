@@ -61,9 +61,11 @@ function ClientSearch({ selected, onSelect, disabled }: ClientSearchProps) {
   const debouncedQuery = useDebounce(query, 250);
   const containerRef = useRef<HTMLDivElement>(null);
 
+  // Sin filtro de estado: también queremos encontrar clientes con membresía
+  // vencida (marcados como inactivos). El check-in mostrará el aviso.
   const { data, isFetching } = useClients({
     search: debouncedQuery || undefined,
-    status: "active",
+    status: "",
     page_size: 8,
   });
 

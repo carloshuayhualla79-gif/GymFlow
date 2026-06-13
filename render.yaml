@@ -8,7 +8,8 @@ services:
     buildCommand: |
       pip install -r requirements/production.txt &&
       python manage.py collectstatic --no-input &&
-      python manage.py migrate --no-input
+      python manage.py migrate --no-input &&
+      python manage.py create_superadmin
     startCommand: gunicorn config.wsgi:application --workers 2 --timeout 120 --bind 0.0.0.0:$PORT
     healthCheckPath: /health/
     envVars:

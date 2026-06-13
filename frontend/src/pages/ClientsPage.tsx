@@ -32,7 +32,7 @@ function ImportModal({ onClose }: { onClose: () => void }) {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<ImportResult | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const gym = useAuthStore((s) => s.user?.gym);
+  const gymId = useAuthStore((s) => s.user?.gym_id);
   const queryClient = useQueryClient();
 
   const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -47,7 +47,7 @@ function ImportModal({ onClose }: { onClose: () => void }) {
     try {
       const formData = new FormData();
       formData.append("file", file);
-      const params = gym ? `?gym_id=${gym}` : "";
+      const params = gymId ? `?gym_id=${gymId}` : "";
       const { data } = await api.post<ImportResult>(`/clients/import/${params}`, formData, {
         headers: { "Content-Type": "multipart/form-data" },
       });

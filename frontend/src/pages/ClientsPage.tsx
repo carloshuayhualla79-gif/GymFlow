@@ -1,10 +1,13 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, UserPlus, ChevronLeft, ChevronRight, Users } from "lucide-react";
+import { Search, UserPlus, ChevronLeft, ChevronRight, Users, Upload, X, CheckCircle, AlertCircle, Loader2 } from "lucide-react";
 import { useClients } from "@/api/clients";
 import { useDebounce } from "@/hooks/useDebounce";
 import MembershipBadge from "@/components/clients/MembershipBadge";
 import type { ClientStatus } from "@/types/client";
+import api from "@/api/axios";
+import { useAuthStore } from "@/store/authStore";
+import { useQueryClient } from "@tanstack/react-query";
 
 const PAGE_SIZE = 25;
 
@@ -16,16 +19,178 @@ function formatDate(iso: string): string {
   });
 }
 
+type ImportResult = {
+  created: number;
+  skipped: number;
+  total_rows: number;
+  errors: { fila: number; error: string }[];
+};
+
+function ImportModal({ onClose }: { onClose: () => void }) {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState<ImportResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const gym = useAuthStore((s) => s.user?.gym);
+  const queryClient = useQueryClient();
+
+  const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (f) { setFile(f); setResult(null); setError(null); }
+  };
+
+  const handleImport = async () => {
+    if (!file) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const params = gym ? `?gym_id=${gym}` : "";
+      const { data } = await api.post<ImportResult>(`/clients/import/${params}`, formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+      setResult(data);
+      queryClient.invalidateQueries({ queryKey: ["clients"] });
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error;
+      setError(msg ?? "Error al importar el archivo.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md">
+        {/* Header */}
+        <div className="flex items-center justify-between p-5 border-b border-slate-100">
+          <div className="flex items-center gap-2">
+            <Upload size={18} className="text-blue-600" />
+            <h3 className="font-semibold text-slate-800">Importar clientes desde Excel</h3>
+          </div>
+          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 transition-colors">
+            <X size={20} />
+          </button>
+        </div>
+
+        <div className="p-5 space-y-4">
+          {/* Instrucciones */}
+          {!result && (
+            <div className="bg-slate-50 rounded-lg p-3 text-sm text-slate-600 space-y-1">
+              <p className="font-medium text-slate-700">Columnas requeridas en el Excel:</p>
+              <div className="grid grid-cols-2 gap-x-4 mt-1 font-mono text-xs text-slate-500">
+                <span>• nombres</span>
+                <span>• apellidos</span>
+                <span>• tipo_documento</span>
+                <span>• numero_documento</span>
+                <span>• fecha_nacimiento</span>
+                <span>• telefono</span>
+                <span>• email</span>
+                <span>• notas</span>
+              </div>
+              <p className="text-xs text-slate-400 mt-2">
+                tipo_documento: <code>dni</code>, <code>ce</code>, <code>passport</code>, <code>ruc</code>, <code>other</code>
+              </p>
+            </div>
+          )}
+
+          {/* Resultado */}
+          {result && (
+            <div className="space-y-3">
+              <div className="flex items-center gap-2 text-green-700 bg-green-50 rounded-lg px-4 py-3">
+                <CheckCircle size={18} />
+                <span className="font-medium">Importación completada</span>
+              </div>
+              <div className="grid grid-cols-3 gap-3 text-center">
+                <div className="bg-green-50 rounded-lg p-3">
+                  <p className="text-2xl font-bold text-green-700">{result.created}</p>
+                  <p className="text-xs text-green-600 mt-0.5">Creados</p>
+                </div>
+                <div className="bg-slate-50 rounded-lg p-3">
+                  <p className="text-2xl font-bold text-slate-600">{result.skipped}</p>
+                  <p className="text-xs text-slate-500 mt-0.5">Omitidos</p>
+                </div>
+                <div className="bg-red-50 rounded-lg p-3">
+                  <p className="text-2xl font-bold text-red-600">{result.errors.length}</p>
+                  <p className="text-xs text-red-500 mt-0.5">Errores</p>
+                </div>
+              </div>
+              {result.errors.length > 0 && (
+                <div className="bg-red-50 rounded-lg p-3 max-h-32 overflow-y-auto space-y-1">
+                  {result.errors.map((e, i) => (
+                    <p key={i} className="text-xs text-red-700">
+                      <span className="font-medium">Fila {e.fila}:</span> {e.error}
+                    </p>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Selector de archivo */}
+          {!result && (
+            <>
+              <div
+                onClick={() => fileRef.current?.click()}
+                className="border-2 border-dashed border-slate-300 hover:border-blue-400 rounded-xl p-6 text-center cursor-pointer transition-colors group"
+              >
+                <Upload size={24} className="mx-auto text-slate-300 group-hover:text-blue-400 mb-2 transition-colors" />
+                {file ? (
+                  <p className="text-sm font-medium text-slate-700">{file.name}</p>
+                ) : (
+                  <>
+                    <p className="text-sm text-slate-500">Haz clic para seleccionar el archivo</p>
+                    <p className="text-xs text-slate-400 mt-1">Solo archivos .xlsx</p>
+                  </>
+                )}
+                <input ref={fileRef} type="file" accept=".xlsx,.xls" onChange={handleFile} className="hidden" />
+              </div>
+
+              {error && (
+                <div className="flex items-center gap-2 text-red-700 bg-red-50 rounded-lg px-3 py-2 text-sm">
+                  <AlertCircle size={16} />
+                  {error}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="flex justify-end gap-2 px-5 pb-5">
+          <button
+            onClick={onClose}
+            className="px-4 py-2 text-sm text-slate-600 hover:text-slate-800 transition-colors"
+          >
+            {result ? "Cerrar" : "Cancelar"}
+          </button>
+          {!result && (
+            <button
+              onClick={handleImport}
+              disabled={!file || loading}
+              className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg transition-colors"
+            >
+              {loading ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />}
+              {loading ? "Importando…" : "Importar"}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function ClientsPage() {
   const navigate = useNavigate();
   const [searchInput, setSearchInput] = useState("");
   const [status, setStatus] = useState<ClientStatus | "">("");
   const [page, setPage] = useState(1);
+  const [showImport, setShowImport] = useState(false);
 
   const search = useDebounce(searchInput, 300);
 
-  // Al cambiar búsqueda o filtro, volver a la primera página.
-  // Ajuste en fase de render (patrón recomendado por React, sin useEffect).
   const filterKey = `${search}|${status}`;
   const [prevFilterKey, setPrevFilterKey] = useState(filterKey);
   if (filterKey !== prevFilterKey) {
@@ -47,6 +212,8 @@ export default function ClientsPage() {
 
   return (
     <div>
+      {showImport && <ImportModal onClose={() => setShowImport(false)} />}
+
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
         <div>
@@ -57,13 +224,22 @@ export default function ClientsPage() {
             </p>
           )}
         </div>
-        <button
-          onClick={() => navigate("/clients/new")}
-          className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-3.5 py-2 rounded-lg transition-colors"
-        >
-          <UserPlus size={16} />
-          Nuevo cliente
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setShowImport(true)}
+            className="flex items-center gap-1.5 border border-slate-300 hover:border-slate-400 text-slate-700 text-sm font-medium px-3.5 py-2 rounded-lg transition-colors"
+          >
+            <Upload size={16} />
+            Importar Excel
+          </button>
+          <button
+            onClick={() => navigate("/clients/new")}
+            className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-3.5 py-2 rounded-lg transition-colors"
+          >
+            <UserPlus size={16} />
+            Nuevo cliente
+          </button>
+        </div>
       </div>
 
       {/* Filtros */}
@@ -119,6 +295,7 @@ export default function ClientsPage() {
                   <EmptyState
                     hasFilters={hasFilters}
                     onCreate={() => navigate("/clients/new")}
+                    onImport={() => setShowImport(true)}
                   />
                 </td>
               </tr>
@@ -201,9 +378,11 @@ function SkeletonRows() {
 function EmptyState({
   hasFilters,
   onCreate,
+  onImport,
 }: {
   hasFilters: boolean;
   onCreate: () => void;
+  onImport: () => void;
 }) {
   return (
     <div className="px-4 py-16 flex flex-col items-center text-center">
@@ -221,15 +400,24 @@ function EmptyState({
         <>
           <p className="text-slate-700 font-medium">Aún no hay clientes</p>
           <p className="text-sm text-slate-500 mt-1 mb-4">
-            Registra tu primer socio para empezar.
+            Registra tu primer socio o importa desde Excel.
           </p>
-          <button
-            onClick={onCreate}
-            className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-3.5 py-2 rounded-lg transition-colors"
-          >
-            <UserPlus size={16} />
-            Nuevo cliente
-          </button>
+          <div className="flex gap-2">
+            <button
+              onClick={onImport}
+              className="flex items-center gap-1.5 border border-slate-300 hover:border-slate-400 text-slate-700 text-sm font-medium px-3.5 py-2 rounded-lg transition-colors"
+            >
+              <Upload size={16} />
+              Importar Excel
+            </button>
+            <button
+              onClick={onCreate}
+              className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-3.5 py-2 rounded-lg transition-colors"
+            >
+              <UserPlus size={16} />
+              Nuevo cliente
+            </button>
+          </div>
         </>
       )}
     </div>

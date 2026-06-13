@@ -8,6 +8,7 @@ import {
   type ClientFormData,
 } from "@/api/clients";
 import { parseApiError } from "@/lib/apiErrors";
+import AssignMembershipModal from "@/components/memberships/AssignMembershipModal";
 
 const CLIENT_FIELDS = [
   "first_name", "last_name", "document_type", "document_number",
@@ -50,6 +51,9 @@ export default function ClientFormPage() {
   const [form, setForm] = useState<ClientFormData>(EMPTY);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState("");
+
+  // Cliente recién creado → abre el modal de asignar membresía.
+  const [newClientId, setNewClientId] = useState<string | null>(null);
 
   // Pre-rellenar en modo edición cuando el cliente carga
   // (ajuste en fase de render, sin useEffect).
@@ -103,9 +107,14 @@ export default function ClientFormPage() {
     };
 
     try {
-      await mutation.mutateAsync(payload);
+      const saved = await mutation.mutateAsync(payload);
       // La caché de clientes se invalida en el hook → aparece en el listado.
-      navigate("/clients", { replace: true });
+      if (isEdit) {
+        navigate("/clients", { replace: true });
+      } else {
+        // Cliente nuevo: ofrecer asignar una membresía antes de salir.
+        setNewClientId(saved.id);
+      }
     } catch (err: unknown) {
       const { fields, general } = parseApiError(err, CLIENT_FIELDS);
       setErrors(fields as FieldErrors);
@@ -270,6 +279,21 @@ export default function ClientFormPage() {
           </button>
         </div>
       </form>
+
+      {/* Tras crear un cliente nuevo, ofrecer asignarle una membresía.
+          Cancelar = sin membresía; ambas opciones llevan al listado. */}
+      {newClientId && (
+        <AssignMembershipModal
+          open={!!newClientId}
+          clientId={newClientId}
+          hasActiveMembership={false}
+          mode="assign"
+          onClose={() => {
+            setNewClientId(null);
+            navigate("/clients", { replace: true });
+          }}
+        />
+      )}
     </div>
   );
 }

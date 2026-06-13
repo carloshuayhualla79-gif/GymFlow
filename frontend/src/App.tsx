@@ -9,6 +9,7 @@ import ClientFormPage from "@/pages/ClientFormPage";
 import ClientProfilePage from "@/pages/ClientProfilePage";
 import MembershipsPage from "@/pages/MembershipsPage";
 import PaymentsPage from "@/pages/PaymentsPage";
+import CashReportPage from "@/pages/CashReportPage";
 import AttendancePage from "@/pages/AttendancePage";
 import StaffPage from "@/pages/StaffPage";
 import GymsPage from "@/pages/GymsPage";
@@ -31,6 +32,7 @@ export default function App() {
             <Route path="/clients/:id/edit" element={<ClientFormPage />} />
             <Route path="/memberships" element={<MembershipsPage />} />
             <Route path="/payments" element={<PaymentsPage />} />
+            <Route path="/cash" element={<CashReportPage />} />
             <Route path="/attendance" element={<AttendancePage />} />
             <Route path="/staff" element={<StaffPage />} />
             <Route path="/gyms" element={<GymsPage />} />

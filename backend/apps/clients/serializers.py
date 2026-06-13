@@ -31,6 +31,7 @@ class ClientSerializer(serializers.ModelSerializer):
         return {
             "id": str(latest.id),
             "status": latest.status,
+            "plan_id": str(latest.plan.id) if latest.plan else None,
             "plan_name": latest.plan.name if latest.plan else None,
             "start_date": latest.start_date,
             "end_date": latest.end_date,

@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Receipt, ChevronLeft, ChevronRight, SlidersHorizontal, X } from "lucide-react";
+import { Receipt, ChevronLeft, ChevronRight, SlidersHorizontal, X, Download } from "lucide-react";
 import { usePayments } from "@/api/payments";
 import { PAYMENT_METHODS } from "@/api/payments";
+import { useAuthStore } from "@/store/authStore";
+import { downloadReceipt } from "@/lib/receipt";
 
 const PAGE_SIZE = 15;
 
@@ -38,6 +40,7 @@ function formatDateTime(iso: string) {
 }
 
 export default function PaymentsPage() {
+  const gymName = useAuthStore((s) => s.user?.gym_name);
   const [page, setPage] = useState(1);
   const [method, setMethod] = useState("");
   const [dateFrom, setDateFrom] = useState("");
@@ -186,13 +189,14 @@ export default function PaymentsPage() {
                 <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide hidden lg:table-cell">
                   Vence
                 </th>
+                <th className="px-4 py-3 w-10"></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {isLoading ? (
                 Array.from({ length: 8 }).map((_, i) => (
                   <tr key={i}>
-                    {Array.from({ length: 7 }).map((_, j) => (
+                    {Array.from({ length: 8 }).map((_, j) => (
                       <td key={j} className="px-4 py-3">
                         <div className="h-4 bg-slate-100 rounded animate-pulse" />
                       </td>
@@ -201,13 +205,13 @@ export default function PaymentsPage() {
                 ))
               ) : isError ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-10 text-center text-slate-500">
+                  <td colSpan={8} className="px-4 py-10 text-center text-slate-500">
                     No se pudo cargar el historial de pagos.
                   </td>
                 </tr>
               ) : !data || data.results.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-14 text-center">
+                  <td colSpan={8} className="px-4 py-14 text-center">
                     <Receipt size={32} className="mx-auto text-slate-300 mb-2" />
                     <p className="text-slate-500 font-medium">Sin pagos registrados</p>
                     {hasFilters && (
@@ -251,6 +255,17 @@ export default function PaymentsPage() {
                     </td>
                     <td className="px-4 py-3 text-slate-500 hidden lg:table-cell">
                       {p.membership_end_date ? formatDate(p.membership_end_date) : "—"}
+                    </td>
+                    <td className="px-4 py-3">
+                      <button
+                        onClick={() =>
+                          downloadReceipt(p, { gymName, clientName: p.client_name })
+                        }
+                        title="Descargar recibo"
+                        className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                      >
+                        <Download size={15} />
+                      </button>
                     </td>
                   </tr>
                 ))

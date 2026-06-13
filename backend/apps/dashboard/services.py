@@ -2,7 +2,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from django.core.cache import cache
-from django.db.models import Sum
+from django.db.models import Sum, Count
 
 from apps.clients.models import Client
 from apps.memberships.models import Membership
@@ -135,6 +135,47 @@ class DashboardService:
 
         cache.set(cache_key, result, timeout=60)
         return result
+
+    METHOD_LABELS = {
+        "cash": "Efectivo",
+        "card": "Tarjeta",
+        "transfer": "Transferencia",
+        "yape": "Yape",
+        "plin": "Plin",
+        "other": "Otro",
+    }
+
+    @staticmethod
+    def get_cash_report(gym_id, day):
+        """Corte de caja de un día: total e ítems agrupados por método de pago."""
+        payments = Payment.objects.filter(
+            gym_id=gym_id,
+            status=Payment.Status.COMPLETED,
+            created_at__date=day,
+        )
+
+        agg = (
+            payments.values("method")
+            .annotate(total=Sum("amount"), count=Count("id"))
+            .order_by("-total")
+        )
+        by_method = [
+            {
+                "method": row["method"],
+                "label": DashboardService.METHOD_LABELS.get(row["method"], row["method"]),
+                "total": str(row["total"] or Decimal("0.00")),
+                "count": row["count"],
+            }
+            for row in agg
+        ]
+
+        totals = payments.aggregate(total=Sum("amount"), count=Count("id"))
+        return {
+            "date": day.isoformat(),
+            "total": str(totals["total"] or Decimal("0.00")),
+            "count": totals["count"] or 0,
+            "by_method": by_method,
+        }
 
     @staticmethod
     def get_alerts(gym_id):

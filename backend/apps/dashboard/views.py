@@ -1,3 +1,5 @@
+from datetime import date
+
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -5,7 +7,11 @@ from rest_framework.views import APIView
 
 from core.mixins import resolve_gym_id
 from core.permissions import IsGymAdmin
-from .serializers import DashboardStatsSerializer, DashboardAlertSerializer
+from .serializers import (
+    DashboardStatsSerializer,
+    DashboardAlertSerializer,
+    CashReportSerializer,
+)
 from .services import DashboardService
 
 
@@ -38,3 +44,32 @@ class DashboardAlertsView(APIView):
         serializer = DashboardAlertSerializer(alerts, many=True)
         data = serializer.data
         return Response({"count": len(data), "results": data})
+
+
+class CashReportView(APIView):
+    """Corte de caja: ingresos de un día agrupados por método de pago."""
+    permission_classes = [IsAuthenticated, IsGymAdmin]
+
+    def get(self, request):
+        gym_id = resolve_gym_id(request)
+
+        day_str = request.query_params.get("date", "").strip()
+        if day_str:
+            try:
+                day = date.fromisoformat(day_str)
+            except ValueError:
+                raise ValidationError({"date": "Formato inválido. Usa YYYY-MM-DD."})
+        else:
+            day = date.today()
+
+        if not gym_id:
+            if request.user.role == "superadmin":
+                return Response(
+                    CashReportSerializer(
+                        {"date": day.isoformat(), "total": "0.00", "count": 0, "by_method": []}
+                    ).data
+                )
+            raise ValidationError({"gym_id": "Se requiere gym_id."})
+
+        report = DashboardService.get_cash_report(gym_id, day)
+        return Response(CashReportSerializer(report).data)

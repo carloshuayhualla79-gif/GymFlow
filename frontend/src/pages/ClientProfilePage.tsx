@@ -8,7 +8,10 @@ import {
   CheckSquare,
   Loader2,
   AlertTriangle,
+  RefreshCw,
+  Receipt,
 } from "lucide-react";
+import { downloadReceipt } from "@/lib/receipt";
 import { useClient } from "@/api/clients";
 import { useClientAttendances, useClientPayments } from "@/api/activity";
 import { PAYMENT_METHODS } from "@/api/payments";
@@ -42,10 +45,12 @@ export default function ClientProfilePage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const role = useAuthStore((s) => s.user?.role ?? "trainer");
+  const gymName = useAuthStore((s) => s.user?.gym_name);
   const isAdmin = role === "admin" || role === "superadmin";
 
   const [assignOpen, setAssignOpen] = useState(false);
   const [paymentOpen, setPaymentOpen] = useState(false);
+  const [renewOpen, setRenewOpen] = useState(false);
 
   const { data: client, isLoading, isError } = useClient(id);
   const { data: attendances } = useClientAttendances(id, 5);
@@ -114,6 +119,13 @@ export default function ClientProfilePage() {
 
       {/* Acciones rápidas (según permisos) */}
       <div className="flex flex-wrap gap-2 mb-6">
+        {isAdmin && m?.plan_id && (
+          <ActionButton
+            icon={<RefreshCw size={16} />}
+            label="Renovar membresía"
+            onClick={() => setRenewOpen(true)}
+          />
+        )}
         {isAdmin && (
           <ActionButton
             icon={<Dumbbell size={16} />}
@@ -242,13 +254,28 @@ export default function ClientProfilePage() {
                         <span className="text-slate-400 ml-2">{p.plan_name}</span>
                       )}
                     </div>
-                    <div className="text-right">
-                      <span className="text-xs text-slate-500">
-                        {METHOD_LABELS[p.method] ?? p.method}
-                      </span>
-                      <p className="text-xs text-slate-400">
-                        {formatDate(p.created_at)}
-                      </p>
+                    <div className="flex items-center gap-3">
+                      <div className="text-right">
+                        <span className="text-xs text-slate-500">
+                          {METHOD_LABELS[p.method] ?? p.method}
+                        </span>
+                        <p className="text-xs text-slate-400">
+                          {formatDate(p.created_at)}
+                        </p>
+                      </div>
+                      <button
+                        onClick={() =>
+                          downloadReceipt(p, {
+                            gymName,
+                            clientName: client.full_name,
+                            clientDoc: `${client.document_type.toUpperCase()} ${client.document_number}`,
+                          })
+                        }
+                        title="Descargar recibo"
+                        className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                      >
+                        <Receipt size={15} />
+                      </button>
                     </div>
                   </li>
                 ))}
@@ -273,6 +300,15 @@ export default function ClientProfilePage() {
             clientId={client.id}
             hasActiveMembership={hasActiveMembership}
             mode="payment"
+          />
+          {/* Renovar = registrar pago con el plan anterior ya seleccionado. */}
+          <AssignMembershipModal
+            open={renewOpen}
+            onClose={() => setRenewOpen(false)}
+            clientId={client.id}
+            hasActiveMembership={hasActiveMembership}
+            mode="payment"
+            defaultPlanId={m?.plan_id ?? undefined}
           />
         </>
       )}

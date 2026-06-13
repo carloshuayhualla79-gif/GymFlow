@@ -9,6 +9,7 @@ export type MembershipStatus =
 export interface ActiveMembership {
   id: string;
   status: MembershipStatus;
+  plan_id: string | null;
   plan_name: string | null;
   start_date: string; // ISO date
   end_date: string; // ISO date

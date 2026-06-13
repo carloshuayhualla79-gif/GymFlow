@@ -22,3 +22,17 @@ class DashboardAlertSerializer(serializers.Serializer):
     message = serializers.CharField()
     client_id = serializers.UUIDField()
     priority = serializers.ChoiceField(choices=["high", "medium", "low"])
+
+
+class CashByMethodSerializer(serializers.Serializer):
+    method = serializers.CharField()
+    label = serializers.CharField()
+    total = serializers.CharField()
+    count = serializers.IntegerField()
+
+
+class CashReportSerializer(serializers.Serializer):
+    date = serializers.CharField()
+    total = serializers.CharField()
+    count = serializers.IntegerField()
+    by_method = CashByMethodSerializer(many=True)

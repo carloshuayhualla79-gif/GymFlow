@@ -1,0 +1,156 @@
+import { useState } from "react";
+import { Wallet, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
+import { useCashReport } from "@/api/dashboard";
+
+function todayISO(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function shiftDay(iso: string, days: number): string {
+  const d = new Date(iso + "T00:00:00");
+  d.setDate(d.getDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+function formatLongDate(iso: string): string {
+  return new Date(iso + "T00:00:00").toLocaleDateString("es-PE", {
+    weekday: "long",
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  });
+}
+
+const METHOD_COLORS: Record<string, string> = {
+  cash: "bg-emerald-100 text-emerald-700",
+  card: "bg-blue-100 text-blue-700",
+  transfer: "bg-violet-100 text-violet-700",
+  yape: "bg-purple-100 text-purple-700",
+  plin: "bg-teal-100 text-teal-700",
+  other: "bg-slate-100 text-slate-600",
+};
+
+export default function CashReportPage() {
+  const [date, setDate] = useState(todayISO());
+  const { data, isLoading, isError, isFetching } = useCashReport(date);
+
+  const isToday = date === todayISO();
+  const total = data ? Number(data.total) : 0;
+
+  return (
+    <div className="max-w-3xl">
+      {/* Cabecera */}
+      <div className="flex items-center gap-2 mb-6">
+        <Wallet size={22} className="text-blue-600" />
+        <h2 className="text-xl font-semibold text-slate-800">Corte de caja</h2>
+      </div>
+
+      {/* Selector de fecha */}
+      <div className="flex items-center justify-between bg-white border border-slate-200 rounded-xl p-3 mb-5">
+        <button
+          onClick={() => setDate((d) => shiftDay(d, -1))}
+          className="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors"
+          title="Día anterior"
+        >
+          <ChevronLeft size={18} />
+        </button>
+
+        <div className="flex flex-col items-center">
+          <input
+            type="date"
+            value={date}
+            max={todayISO()}
+            onChange={(e) => setDate(e.target.value || todayISO())}
+            className="text-sm border border-slate-300 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+          <span className="text-xs text-slate-400 mt-1 capitalize">
+            {formatLongDate(date)}
+          </span>
+        </div>
+
+        <button
+          onClick={() => setDate((d) => shiftDay(d, 1))}
+          disabled={isToday}
+          className="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+          title="Día siguiente"
+        >
+          <ChevronRight size={18} />
+        </button>
+      </div>
+
+      {isLoading ? (
+        <div className="flex items-center justify-center py-20 text-slate-400">
+          <Loader2 className="animate-spin" size={24} />
+        </div>
+      ) : isError ? (
+        <div className="text-center py-16 text-slate-500">
+          No se pudo cargar el corte de caja.
+        </div>
+      ) : (
+        <div className={`space-y-5 transition-opacity ${isFetching ? "opacity-60" : ""}`}>
+          {/* Total del día */}
+          <div className="bg-slate-900 text-white rounded-2xl p-6">
+            <p className="text-xs uppercase tracking-wider text-slate-400">
+              Total cobrado {isToday ? "hoy" : "ese día"}
+            </p>
+            <p className="text-4xl font-bold mt-1">S/ {total.toFixed(2)}</p>
+            <p className="text-sm text-slate-400 mt-2">
+              {data?.count ?? 0} {data?.count === 1 ? "pago" : "pagos"} registrados
+            </p>
+          </div>
+
+          {/* Desglose por método */}
+          <div className="bg-white border border-slate-200 rounded-xl p-5">
+            <h3 className="text-sm font-semibold text-slate-700 mb-4">
+              Desglose por método de pago
+            </h3>
+
+            {!data || data.by_method.length === 0 ? (
+              <div className="text-center py-8">
+                <Wallet size={32} className="mx-auto text-slate-300 mb-2" />
+                <p className="text-slate-500 font-medium">Sin pagos este día</p>
+                <p className="text-slate-400 text-xs mt-1">
+                  No se registraron cobros en la fecha seleccionada.
+                </p>
+              </div>
+            ) : (
+              <ul className="space-y-3">
+                {data.by_method.map((m) => {
+                  const amount = Number(m.total);
+                  const pct = total > 0 ? (amount / total) * 100 : 0;
+                  return (
+                    <li key={m.method}>
+                      <div className="flex items-center justify-between mb-1">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`text-xs font-medium px-2 py-0.5 rounded-full ${
+                              METHOD_COLORS[m.method] ?? "bg-slate-100 text-slate-600"
+                            }`}
+                          >
+                            {m.label}
+                          </span>
+                          <span className="text-xs text-slate-400">
+                            {m.count} {m.count === 1 ? "pago" : "pagos"}
+                          </span>
+                        </div>
+                        <span className="font-semibold text-slate-800">
+                          S/ {amount.toFixed(2)}
+                        </span>
+                      </div>
+                      <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-blue-500 rounded-full transition-all"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

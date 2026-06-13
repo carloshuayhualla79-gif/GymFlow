@@ -7,6 +7,7 @@ import {
   Dumbbell,
   UserCog,
   Building2,
+  Wallet,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -42,6 +43,12 @@ const NAV_ITEMS: NavItem[] = [
     to: "/payments",
     label: "Pagos",
     icon: <CreditCard size={18} />,
+    roles: ["superadmin", "admin"],
+  },
+  {
+    to: "/cash",
+    label: "Caja",
+    icon: <Wallet size={18} />,
     roles: ["superadmin", "admin"],
   },
   {

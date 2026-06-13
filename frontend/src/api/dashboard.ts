@@ -29,6 +29,33 @@ export function useDashboardStats() {
   });
 }
 
+export interface CashByMethod {
+  method: string;
+  label: string;
+  total: string;
+  count: number;
+}
+
+export interface CashReport {
+  date: string;
+  total: string;
+  count: number;
+  by_method: CashByMethod[];
+}
+
+export function useCashReport(date: string) {
+  return useQuery({
+    queryKey: ["dashboard", "cash-report", date],
+    queryFn: async () => {
+      const { data } = await api.get<CashReport>("/dashboard/cash-report/", {
+        params: { date },
+      });
+      return data;
+    },
+    staleTime: 30_000,
+  });
+}
+
 export type AlertPriority = "high" | "medium" | "low";
 export type AlertType = "expiring_urgent" | "expiring_soon" | "at_risk" | string;
 

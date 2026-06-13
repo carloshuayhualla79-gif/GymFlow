@@ -1,10 +1,10 @@
-﻿services:
+services:
   # ── Backend: Django + Gunicorn ────────────────────────────────────────────────
   - type: web
     name: gymflow-api
     runtime: python
     rootDir: backend
-    plan: starter
+    plan: free
     buildCommand: |
       pip install -r requirements/production.txt &&
       python manage.py collectstatic --no-input &&
@@ -32,12 +32,8 @@
         value: "https://gymflow-web.onrender.com"
       - key: DEFAULT_FROM_EMAIL
         value: "noreply@gymflow.app"
-      - key: SENTRY_DSN
-        sync: false
       - key: SENTRY_ENVIRONMENT
         value: "production"
-      - key: RENDER_GIT_COMMIT
-        sync: false
 
   # ── Frontend: Vite + React (Static Site) ─────────────────────────────────────
   - type: web
@@ -54,32 +50,8 @@
       - key: VITE_API_URL
         value: https://gymflow-api.onrender.com
 
-  # ── Cron: membresías vencidas + alertas ──────────────────────────────────────
-  - type: cron
-    name: gymflow-daily-tasks
-    runtime: python
-    rootDir: backend
-    plan: starter
-    schedule: "0 13 * * *"
-    buildCommand: pip install -r requirements/production.txt
-    startCommand: >
-      python manage.py update_membership_statuses &&
-      python manage.py send_expiry_alerts
-    envVars:
-      - key: DJANGO_SETTINGS_MODULE
-        value: config.settings.production
-      - key: SECRET_KEY
-        fromService:
-          name: gymflow-api
-          type: web
-          envVarKey: SECRET_KEY
-      - key: DATABASE_URL
-        fromDatabase:
-          name: gymflow-db
-          property: connectionString
-
 databases:
   - name: gymflow-db
-    plan: starter
+    plan: free
     databaseName: gymflow_db
     user: gymflow_user

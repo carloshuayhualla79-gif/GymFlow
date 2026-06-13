@@ -144,41 +144,47 @@ class ClientImportView(APIView):
             if doc_type not in self.VALID_DOC_TYPES:
                 doc_type = "dni"
 
-            if Client.objects.filter(gym=gym, document_number=doc_number, deleted_at__isnull=True).exists():
+            existing = Client.objects.filter(
+                gym=gym, document_number=doc_number, deleted_at__isnull=True
+            ).first()
+
+            if existing:
+                # El cliente ya existe: no lo recreamos, pero sí le añadimos la
+                # membresía si la fila trae un plan y el cliente no tiene ninguna.
                 skipped += 1
-                continue
+                client = existing
+            else:
+                birth_date = None
+                if col.get("fecha_nacimiento") is not None and row[col["fecha_nacimiento"]]:
+                    try:
+                        val = row[col["fecha_nacimiento"]]
+                        if hasattr(val, "date"):
+                            birth_date = val.date()
+                        else:
+                            from datetime import date
+                            parts = str(val).split("-")
+                            birth_date = date(int(parts[0]), int(parts[1]), int(parts[2]))
+                    except Exception:
+                        pass
 
-            birth_date = None
-            if col.get("fecha_nacimiento") is not None and row[col["fecha_nacimiento"]]:
-                try:
-                    val = row[col["fecha_nacimiento"]]
-                    if hasattr(val, "date"):
-                        birth_date = val.date()
-                    else:
-                        from datetime import date
-                        parts = str(val).split("-")
-                        birth_date = date(int(parts[0]), int(parts[1]), int(parts[2]))
-                except Exception:
-                    pass
-
-            client_code = generate_client_code(gym)
-            client = Client.objects.create(
-                gym=gym,
-                client_code=client_code,
-                first_name=first_name,
-                last_name=last_name,
-                document_type=doc_type,
-                document_number=doc_number,
-                birth_date=birth_date,
-                phone=get("telefono"),
-                email=get("email"),
-                notes=get("notas"),
-            )
-            created += 1
+                client_code = generate_client_code(gym)
+                client = Client.objects.create(
+                    gym=gym,
+                    client_code=client_code,
+                    first_name=first_name,
+                    last_name=last_name,
+                    document_type=doc_type,
+                    document_number=doc_number,
+                    birth_date=birth_date,
+                    phone=get("telefono"),
+                    email=get("email"),
+                    notes=get("notas"),
+                )
+                created += 1
 
             # ── Membresía opcional ────────────────────────────────────────────
             plan_name = get("plan")
-            if plan_name:
+            if plan_name and not client.memberships.exists():
                 start_date = self._parse_date(row, col, "fecha_inicio")
                 end_date = self._parse_date(row, col, "fecha_fin")
 

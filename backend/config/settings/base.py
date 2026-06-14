@@ -179,6 +179,10 @@ SPECTACULAR_SETTINGS = {
 # ── Email ─────────────────────────────────────────────────────────────────────
 DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="noreply@gymflow.app")
 ADMIN_EMAIL = config("ADMIN_EMAIL", default="")
+# Tope para conexiones SMTP: si el servidor de correo no responde, fallamos
+# rápido en vez de colgar la petición HTTP (gunicorn la cortaría a los 120s y
+# el frontend mostraría "No se pudo conectar").
+EMAIL_TIMEOUT = config("EMAIL_TIMEOUT", default=10, cast=int)
 
 # ── App vars ──────────────────────────────────────────────────────────────────
 FRONTEND_URL = config("FRONTEND_URL", default="http://localhost:5173")

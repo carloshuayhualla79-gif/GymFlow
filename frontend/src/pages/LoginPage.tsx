@@ -49,7 +49,7 @@ export default function LoginPage() {
           className="absolute inset-0 opacity-90"
           style={{
             backgroundImage:
-              "radial-gradient(at 80% 0%, #ce5e33 0px, transparent 55%), radial-gradient(at 0% 90%, #7c301a 0px, transparent 50%)",
+              "radial-gradient(at 80% 0%, #6f5848 0px, transparent 55%), radial-gradient(at 0% 90%, #241913 0px, transparent 50%)",
           }}
         />
         {/* Grano sutil */}
@@ -158,7 +158,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="group w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 disabled:opacity-60 text-white font-medium py-3 rounded-xl text-sm shadow-[0_8px_20px_-8px_rgba(190,77,38,0.6)] hover:shadow-[0_10px_24px_-8px_rgba(190,77,38,0.7)] transition-all"
+              className="group w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 disabled:opacity-60 text-white font-medium py-3 rounded-xl text-sm shadow-[0_8px_20px_-8px_rgba(47,33,24,0.6)] hover:shadow-[0_10px_24px_-8px_rgba(47,33,24,0.75)] transition-all"
             >
               {loading ? (
                 <>

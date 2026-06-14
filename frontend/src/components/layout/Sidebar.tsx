@@ -126,8 +126,8 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
         {/* Marca */}
         <div className="flex items-center justify-between px-5 py-5">
           <div className="flex items-center gap-2.5">
-            <span className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center shadow-[0_6px_16px_-4px_rgba(190,77,38,0.7)]">
-              <Dumbbell size={18} className="text-white" />
+            <span className="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center shadow-[0_6px_16px_-4px_rgba(36,25,19,0.6)]">
+              <Dumbbell size={18} className="text-blue-800" />
             </span>
             <span className="font-display text-lg font-semibold text-white tracking-tight">
               GymFlow
@@ -171,7 +171,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
                 cn(
                   "group relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all",
                   isActive
-                    ? "bg-blue-600 text-white shadow-[0_8px_20px_-8px_rgba(190,77,38,0.8)]"
+                    ? "bg-blue-50 text-blue-900 shadow-[0_8px_20px_-8px_rgba(36,25,19,0.9)]"
                     : "text-slate-400 hover:bg-white/5 hover:text-white"
                 )
               }

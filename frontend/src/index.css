@@ -26,17 +26,18 @@
   --color-slate-800: #33271c;
   --color-slate-900: #241b12;
 
-  /* Primario → terracota / arcilla (reemplaza blue) */
-  --color-blue-50: #fbede6;
-  --color-blue-100: #f6d8c8;
-  --color-blue-200: #efbba1;
-  --color-blue-300: #e59b79;
-  --color-blue-400: #dc7e55;
-  --color-blue-500: #ce5e33;
-  --color-blue-600: #be4d26;
-  --color-blue-700: #9e3d1e;
-  --color-blue-800: #7c301a;
-  --color-blue-900: #5c2514;
+  /* Primario → espresso / café (reemplaza blue). Neutro-cálido, sin naranja:
+     botones, nav activo, enlaces y acentos toman este tono. */
+  --color-blue-50: #f4efe9;
+  --color-blue-100: #e8ddd2;
+  --color-blue-200: #d5c5b5;
+  --color-blue-300: #b8a591;
+  --color-blue-400: #927a66;
+  --color-blue-500: #6f5848;
+  --color-blue-600: #50392b;
+  --color-blue-700: #3e2c20;
+  --color-blue-800: #2f2118;
+  --color-blue-900: #241913;
 
   /* Éxito / activo → verde oliva cálido (reemplaza emerald) */
   --color-emerald-50: #eef2e4;
@@ -133,8 +134,8 @@ body {
   /* Fondo crema con una textura cálida muy sutil */
   background-color: #f6efe5;
   background-image:
-    radial-gradient(at 100% 0%, rgba(206, 94, 51, 0.06) 0px, transparent 50%),
-    radial-gradient(at 0% 100%, rgba(111, 148, 66, 0.05) 0px, transparent 50%);
+    radial-gradient(at 100% 0%, rgba(80, 57, 43, 0.05) 0px, transparent 50%),
+    radial-gradient(at 0% 100%, rgba(111, 148, 66, 0.04) 0px, transparent 50%);
   color: var(--color-slate-700);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

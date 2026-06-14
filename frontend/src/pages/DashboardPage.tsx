@@ -120,7 +120,7 @@ function RevenueChart({ data, loading }: RevenueChartProps) {
                   <div
                     className={`w-full rounded-t-md transition-all duration-500 ${
                       isLast
-                        ? "bg-gradient-to-t from-blue-600 to-blue-400 shadow-[0_4px_14px_-4px_rgba(190,77,38,0.5)]"
+                        ? "bg-gradient-to-t from-blue-600 to-blue-400 shadow-[0_4px_14px_-4px_rgba(80,57,43,0.45)]"
                         : "bg-blue-100 group-hover:bg-blue-200"
                     }`}
                     style={{ height: `${Math.max(pct, 2)}%`, transitionTimingFunction: "var(--ease-warm)" }}

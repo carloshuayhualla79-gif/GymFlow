@@ -35,6 +35,12 @@ services:
         value: "noreply@gymflow.app"
       - key: SENTRY_ENVIRONMENT
         value: "production"
+      # Credenciales del superadmin: el valor se pone en el panel de Render
+      # (Environment), nunca en el código. sync:false = secreto manual.
+      - key: SUPERADMIN_EMAIL
+        sync: false
+      - key: SUPERADMIN_PASSWORD
+        sync: false
 
   # ── Frontend: Vite + React (Static Site) ─────────────────────────────────────
   - type: web

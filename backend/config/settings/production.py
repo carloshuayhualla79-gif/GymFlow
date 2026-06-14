@@ -5,12 +5,19 @@ from sentry_sdk.integrations.django import DjangoIntegration
 
 DEBUG = False
 
-# ── Email (SMTP) ──────────────────────────────────────────────────────────────
-# Si EMAIL_HOST está definido, se envían correos reales por SMTP (Gmail, Mailgun,
-# etc.). Si no, se usa el backend de consola para que `send_expiry_alerts` no
-# falle al intentar conectarse a un servidor inexistente.
+# ── Email ─────────────────────────────────────────────────────────────────────
+# Render bloquea la salida por SMTP (puertos 25/465/587), así que el envío real
+# se hace por API HTTPS con Brevo (django-anymail). Prioridad:
+#   1) BREVO_API_KEY  -> API de Brevo (recomendado en Render)
+#   2) EMAIL_HOST     -> SMTP clásico (sirve fuera de Render)
+#   3) ninguno        -> consola (los correos van a los logs)
+BREVO_API_KEY = config("BREVO_API_KEY", default="")
 EMAIL_HOST = config("EMAIL_HOST", default="")
-if EMAIL_HOST:
+if BREVO_API_KEY:
+    INSTALLED_APPS += ["anymail"]  # noqa: F405
+    EMAIL_BACKEND = "anymail.backends.brevo.EmailBackend"
+    ANYMAIL = {"BREVO_API_KEY": BREVO_API_KEY}
+elif EMAIL_HOST:
     EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
     EMAIL_PORT = config("EMAIL_PORT", default=587, cast=int)
     EMAIL_HOST_USER = config("EMAIL_HOST_USER", default="")

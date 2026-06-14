@@ -9,6 +9,7 @@ from rest_framework.parsers import MultiPartParser
 from core.mixins import GymScopedMixin, resolve_gym_id
 from core.permissions import IsGymAdmin, IsTrainer
 from apps.memberships.models import Membership, MembershipPlan
+from apps.payments.models import Payment
 from apps.gyms.models import Gym
 from .models import Client
 from .serializers import ClientSerializer
@@ -126,7 +127,8 @@ class ClientImportView(APIView):
 
         col = {name: idx for idx, name in enumerate(headers)}
 
-        created, skipped, memberships_created, errors = 0, 0, 0, []
+        created, skipped, memberships_created, payments_created, errors = 0, 0, 0, 0, []
+        VALID_METHODS = {"cash", "card", "transfer", "yape", "plin", "other"}
 
         for row_num, row in enumerate(rows[1:], start=2):
             def get(field):
@@ -224,7 +226,7 @@ class ClientImportView(APIView):
                     if end_date < timezone.now().date()
                     else Membership.Status.ACTIVE
                 )
-                Membership.objects.create(
+                membership = Membership.objects.create(
                     gym=gym,
                     client=client,
                     plan=plan,
@@ -234,10 +236,38 @@ class ClientImportView(APIView):
                 )
                 memberships_created += 1
 
+                # ── Pago opcional ──────────────────────────────────────────────
+                # Si la fila trae 'monto_pagado', registramos el ingreso. La fecha
+                # del pago se fija en la fecha de inicio (created_at es auto_now_add,
+                # así que se sobrescribe con UPDATE) para que la gráfica de ingresos
+                # de los últimos 6 meses refleje el mes real del cobro.
+                try:
+                    amount = float(get("monto_pagado").replace(",", ".")) if get("monto_pagado") else 0
+                except ValueError:
+                    amount = 0
+                if amount > 0:
+                    metodo = get("metodo_pago").lower()
+                    if metodo not in VALID_METHODS:
+                        metodo = "cash"
+                    payment = Payment.objects.create(
+                        gym=gym,
+                        client=client,
+                        membership=membership,
+                        amount=amount,
+                        currency=plan.currency,
+                        method=metodo,
+                        notes="Importado desde Excel",
+                    )
+                    from datetime import datetime, time
+                    pay_dt = timezone.make_aware(datetime.combine(start_date, time(12, 0)))
+                    Payment.objects.filter(pk=payment.pk).update(created_at=pay_dt)
+                    payments_created += 1
+
         return Response({
             "created": created,
             "skipped": skipped,
             "memberships_created": memberships_created,
+            "payments_created": payments_created,
             "errors": errors,
             "total_rows": len(rows) - 1,
         }, status=status.HTTP_200_OK)

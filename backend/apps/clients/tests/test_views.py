@@ -1,9 +1,35 @@
 """Tests de la API de clientes: CRUD, aislamiento multi-tenant, validaciones."""
+import io
+from datetime import date, timedelta
+from decimal import Decimal
+
+import openpyxl
 import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
+
+from apps.payments.models import Payment
 
 pytestmark = pytest.mark.django_db
 
 CLIENTS_URL = "/api/v1/clients/"
+IMPORT_URL = "/api/v1/clients/import/"
+
+
+def _xlsx(headers, rows):
+    """Construye un .xlsx en memoria listo para subir."""
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.append(headers)
+    for r in rows:
+        ws.append(r)
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    return SimpleUploadedFile(
+        "clientes.xlsx",
+        buf.read(),
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
 
 
 def detail_url(client_id):
@@ -94,3 +120,39 @@ def test_search_by_name(auth, admin_a, gym_a, make_client):
     resp = auth(admin_a).get(CLIENTS_URL, {"search": "Maria"})
     assert resp.status_code == 200
     assert resp.data["count"] == 1
+
+
+# ── Importación desde Excel ───────────────────────────────────────────────────
+def test_import_creates_payment_dated_at_start(auth, admin_a):
+    start = date.today().replace(day=1)
+    headers = [
+        "nombres", "apellidos", "tipo_documento", "numero_documento",
+        "plan", "precio_plan", "duracion_dias", "fecha_inicio", "fecha_fin",
+        "monto_pagado", "metodo_pago",
+    ]
+    rows = [[
+        "Ana", "Torres", "dni", "45120011",
+        "Mensual", "80", "30",
+        start.isoformat(), (start + timedelta(days=30)).isoformat(),
+        "80", "yape",
+    ]]
+    resp = auth(admin_a).post(IMPORT_URL, {"file": _xlsx(headers, rows)}, format="multipart")
+    assert resp.status_code == 200
+    assert resp.data["created"] == 1
+    assert resp.data["memberships_created"] == 1
+    assert resp.data["payments_created"] == 1
+
+    p = Payment.objects.get()
+    assert p.amount == Decimal("80")
+    assert p.method == "yape"
+    # El pago se fecha en la fecha de inicio (no en "hoy"), para la gráfica.
+    assert p.created_at.date() == start
+
+
+def test_import_without_amount_creates_no_payment(auth, admin_a):
+    headers = ["nombres", "apellidos", "tipo_documento", "numero_documento", "plan", "precio_plan", "duracion_dias"]
+    rows = [["Luis", "Gomez", "dni", "45120012", "Mensual", "80", "30"]]
+    resp = auth(admin_a).post(IMPORT_URL, {"file": _xlsx(headers, rows)}, format="multipart")
+    assert resp.status_code == 200
+    assert resp.data["payments_created"] == 0
+    assert Payment.objects.count() == 0

@@ -8,15 +8,18 @@ import {
   Mail,
   Loader2,
   AlertCircle,
+  AlertTriangle,
   CheckCircle2,
   Copy,
   Check,
   LogIn,
+  Trash2,
 } from "lucide-react";
 import Modal from "@/components/ui/Modal";
-import { useGyms, useOnboardGym, type OnboardResult } from "@/api/gyms";
+import { useGyms, useOnboardGym, useDeleteGym, type Gym, type OnboardResult } from "@/api/gyms";
 import { useGymContext } from "@/store/gymContext";
 import { parseApiError } from "@/lib/apiErrors";
+import { toast } from "@/store/toastStore";
 
 const ONBOARD_FIELDS = [
   "gym_name", "phone", "address",
@@ -33,7 +36,10 @@ export default function GymsPage() {
   const { data: gyms, isLoading, isError } = useGyms();
   const [modalOpen, setModalOpen] = useState(false);
   const [created, setCreated] = useState<OnboardResult | null>(null);
+  const [toDelete, setToDelete] = useState<Gym | null>(null);
   const enterGym = useGymContext((s) => s.enterGym);
+  const activeGym = useGymContext((s) => s.activeGym);
+  const exitGym = useGymContext((s) => s.exitGym);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -112,13 +118,22 @@ export default function GymsPage() {
                   <Mail size={14} /> {g.admin_email ?? "sin admin"}
                 </span>
               </div>
-              <button
-                onClick={() => handleEnterGym(g.id, g.name)}
-                className="mt-4 w-full flex items-center justify-center gap-1.5 text-sm font-medium border border-slate-300 text-slate-700 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700 py-2 rounded-lg transition-colors"
-              >
-                <LogIn size={15} />
-                Administrar
-              </button>
+              <div className="mt-4 flex items-center gap-2">
+                <button
+                  onClick={() => handleEnterGym(g.id, g.name)}
+                  className="flex-1 flex items-center justify-center gap-1.5 text-sm font-medium border border-slate-300 text-slate-700 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700 py-2 rounded-lg transition-colors"
+                >
+                  <LogIn size={15} />
+                  Administrar
+                </button>
+                <button
+                  onClick={() => setToDelete(g)}
+                  title="Eliminar gimnasio"
+                  className="flex items-center justify-center border border-slate-300 text-slate-400 hover:border-red-300 hover:bg-red-50 hover:text-red-600 p-2 rounded-lg transition-colors"
+                >
+                  <Trash2 size={16} />
+                </button>
+              </div>
             </div>
           ))}
         </div>
@@ -139,6 +154,114 @@ export default function GymsPage() {
           <OnboardForm onCreated={setCreated} />
         )}
       </Modal>
+
+      {/* Modal de eliminación */}
+      <Modal
+        open={!!toDelete}
+        onClose={() => setToDelete(null)}
+        title="Eliminar gimnasio"
+      >
+        {toDelete && (
+          <DeleteGymForm
+            gym={toDelete}
+            onDeleted={() => {
+              // Si estabas administrando este gym, sal del contexto.
+              if (activeGym?.id === toDelete.id) {
+                exitGym();
+                queryClient.clear();
+              }
+              setToDelete(null);
+            }}
+            onCancel={() => setToDelete(null)}
+          />
+        )}
+      </Modal>
+    </div>
+  );
+}
+
+// ── Formulario de eliminación ─────────────────────────────────
+
+function DeleteGymForm({
+  gym,
+  onDeleted,
+  onCancel,
+}: {
+  gym: Gym;
+  onDeleted: () => void;
+  onCancel: () => void;
+}) {
+  const deleteGym = useDeleteGym();
+  const [confirm, setConfirm] = useState("");
+  const [error, setError] = useState("");
+
+  const canDelete = confirm.trim() === gym.name.trim();
+
+  async function handleDelete() {
+    if (!canDelete) return;
+    setError("");
+    try {
+      await deleteGym.mutateAsync(gym.id);
+      toast.success(`Gimnasio "${gym.name}" eliminado`);
+      onDeleted();
+    } catch (err) {
+      const { general } = parseApiError(err);
+      setError(general);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-start gap-2.5 bg-red-50 border border-red-200 rounded-xl p-3.5 text-sm text-red-800">
+        <AlertTriangle size={18} className="shrink-0 mt-0.5 text-red-500" />
+        <div>
+          <p className="font-medium">Esta acción es permanente y no se puede deshacer.</p>
+          <p className="mt-1 text-red-700/90">
+            Se eliminarán <strong>todos los datos</strong> de {gym.name}: socios,
+            pagos, asistencias, planes y membresías, junto con las cuentas de su
+            administrador y staff. El nombre y los correos quedarán libres para
+            volver a usarse.
+          </p>
+        </div>
+      </div>
+
+      <div>
+        <label className="block text-sm text-slate-600 mb-1.5">
+          Escribe <span className="font-semibold text-slate-800">{gym.name}</span> para confirmar
+        </label>
+        <input
+          type="text"
+          value={confirm}
+          onChange={(e) => setConfirm(e.target.value)}
+          placeholder={gym.name}
+          autoFocus
+          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-400"
+        />
+      </div>
+
+      {error && (
+        <div className="flex items-start gap-2 bg-red-50 border border-red-100 text-red-700 px-3.5 py-2.5 rounded-lg text-sm">
+          <AlertCircle size={16} className="shrink-0 mt-0.5" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      <div className="flex justify-end gap-2">
+        <button
+          onClick={onCancel}
+          className="px-4 py-2 text-sm text-slate-600 hover:text-slate-800 transition-colors"
+        >
+          Cancelar
+        </button>
+        <button
+          onClick={handleDelete}
+          disabled={!canDelete || deleteGym.isPending}
+          className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg transition-colors"
+        >
+          {deleteGym.isPending ? <Loader2 size={15} className="animate-spin" /> : <Trash2 size={15} />}
+          {deleteGym.isPending ? "Eliminando…" : "Eliminar gimnasio"}
+        </button>
+      </div>
     </div>
   );
 }

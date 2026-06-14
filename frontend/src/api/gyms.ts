@@ -52,3 +52,13 @@ export function useOnboardGym() {
     onSuccess: () => qc.invalidateQueries({ queryKey: gymKeys.all }),
   });
 }
+
+export function useDeleteGym() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (gymId: string) => {
+      await api.delete(`/gyms/${gymId}/`);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: gymKeys.all }),
+  });
+}

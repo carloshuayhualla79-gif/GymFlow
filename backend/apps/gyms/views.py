@@ -21,6 +21,7 @@ class GymViewSet(
     mixins.CreateModelMixin,
     mixins.RetrieveModelMixin,
     mixins.UpdateModelMixin,
+    mixins.DestroyModelMixin,
     viewsets.GenericViewSet,
 ):
     serializer_class = GymSerializer
@@ -46,6 +47,25 @@ class GymViewSet(
         if self.action in ("list", "retrieve"):
             return [IsAuthenticated()]
         return [IsAuthenticated(), IsSuperAdmin()]
+
+    def destroy(self, request, *args, **kwargs):
+        """
+        Elimina un gimnasio y TODOS sus datos de forma permanente. Solo superadmin.
+
+        El borrado en cascada arrastra clientes, pagos, asistencias, planes y
+        membresías. Además se elimina el staff del gimnasio (admin/entrenadores)
+        para liberar sus emails y que el gimnasio (nombre/slug) y esos correos
+        puedan volver a registrarse desde cero.
+        """
+        gym = self.get_object()
+        with transaction.atomic():
+            # Primero el staff: libera sus emails. Nunca borrar al propio usuario.
+            User.objects.filter(gym=gym).exclude(pk=request.user.pk).delete()
+            # El resto (clientes, pagos, asistencias, planes, membresías) cae
+            # por on_delete=CASCADE al eliminar el gimnasio.
+            gym.delete()
+        logger.info("Gimnasio %s eliminado por %s", gym.name, request.user.email)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
     @action(detail=False, methods=["post"])
     def onboard(self, request):

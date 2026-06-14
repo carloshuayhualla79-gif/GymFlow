@@ -61,6 +61,49 @@ def test_onboard_short_password_rejected(auth, superadmin):
     assert resp.status_code == 400
 
 
+def test_superadmin_deletes_gym_and_frees_admin_email(auth, superadmin):
+    # Alta de un gimnasio con su admin.
+    resp = auth(superadmin).post(ONBOARD_URL, VALID_PAYLOAD, format="json")
+    gym_id = resp.data["gym"]["id"]
+    assert User.objects.filter(email="jorge@powergym.pe").exists()
+
+    # Eliminar el gimnasio.
+    del_resp = auth(superadmin).delete(f"{GYMS_URL}{gym_id}/")
+    assert del_resp.status_code == 204
+    assert not Gym.objects.filter(id=gym_id).exists()
+    # El email del admin queda libre (su usuario fue eliminado).
+    assert not User.objects.filter(email="jorge@powergym.pe").exists()
+
+    # Y se puede volver a registrar con el mismo email y nombre.
+    again = auth(superadmin).post(ONBOARD_URL, VALID_PAYLOAD, format="json")
+    assert again.status_code == 201
+
+
+def test_deleting_gym_purges_clients_and_staff(auth, superadmin, gym_a, admin_a, make_client):
+    from apps.clients.models import Client
+
+    c = make_client(gym_a)
+    del_resp = auth(superadmin).delete(f"{GYMS_URL}{gym_a.id}/")
+    assert del_resp.status_code == 204
+    assert not Client.objects.filter(id=c.id).exists()      # cliente purgado (cascada)
+    assert not User.objects.filter(id=admin_a.id).exists()  # staff purgado (email libre)
+
+
+def test_superadmin_not_deleted_when_deleting_gym(auth, superadmin, gym_a):
+    auth(superadmin).delete(f"{GYMS_URL}{gym_a.id}/")
+    assert User.objects.filter(id=superadmin.id).exists()
+
+
+def test_gym_admin_cannot_delete_gym(auth, admin_a, gym_a):
+    resp = auth(admin_a).delete(f"{GYMS_URL}{gym_a.id}/")
+    assert resp.status_code == 403
+    assert Gym.objects.filter(id=gym_a.id).exists()
+
+
+def test_delete_gym_requires_auth(api_client, gym_a):
+    assert api_client.delete(f"{GYMS_URL}{gym_a.id}/").status_code == 401
+
+
 def test_gym_admin_cannot_onboard(auth, admin_a):
     resp = auth(admin_a).post(ONBOARD_URL, VALID_PAYLOAD, format="json")
     assert resp.status_code == 403

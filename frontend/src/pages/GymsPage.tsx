@@ -260,9 +260,27 @@ function CredentialsCard({ result, onDone }: { result: OnboardResult; onDone: ()
         <CredRow label="Email (usuario)" value={result.admin.email} copyable />
       </div>
 
+      {result.admin.email_sent ? (
+        <div className="flex items-start gap-2 bg-blue-50 border border-blue-200 rounded-xl p-3 text-sm text-blue-800">
+          <Mail size={16} className="shrink-0 mt-0.5 text-blue-600" />
+          <span>
+            Le enviamos un correo de confirmación a <strong>{result.admin.email}</strong> con
+            el enlace para ingresar.
+          </span>
+        </div>
+      ) : (
+        <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl p-3 text-sm text-amber-800">
+          <AlertCircle size={16} className="shrink-0 mt-0.5 text-amber-500" />
+          <span>
+            No se pudo enviar el correo automático. Entrega las credenciales al
+            administrador de forma manual.
+          </span>
+        </div>
+      )}
+
       <p className="text-xs text-slate-400">
-        La contraseña es la que definiste. Por seguridad no se vuelve a mostrar:
-        anótala ahora si no la recuerdas.
+        La contraseña es la que definiste. Por seguridad no se vuelve a mostrar
+        (ni se envía por correo): anótala ahora si no la recuerdas.
       </p>
 
       <button

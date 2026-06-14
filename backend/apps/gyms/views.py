@@ -1,3 +1,5 @@
+import logging
+
 from django.db import transaction
 from django.db.models import Count, Q
 from rest_framework import viewsets, mixins, status
@@ -5,10 +7,13 @@ from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from apps.notifications.services import send_admin_welcome_email
 from apps.users.models import User
 from core.permissions import IsSuperAdmin
 from .models import Gym
 from .serializers import GymSerializer, GymOnboardSerializer
+
+logger = logging.getLogger(__name__)
 
 
 class GymViewSet(
@@ -68,6 +73,16 @@ class GymViewSet(
                 is_active=True,
             )
 
+        # Correo de confirmación al admin. Va fuera de la transacción y se
+        # blinda con try/except: un fallo de email no debe deshacer el alta.
+        email_sent = False
+        try:
+            email_sent = send_admin_welcome_email(admin, gym)
+        except Exception:
+            logger.exception(
+                "No se pudo enviar el correo de bienvenida al admin %s", admin.email
+            )
+
         return Response(
             {
                 "gym": GymSerializer(gym, context={"request": request}).data,
@@ -75,6 +90,7 @@ class GymViewSet(
                     "id": str(admin.id),
                     "full_name": admin.get_full_name(),
                     "email": admin.email,
+                    "email_sent": email_sent,
                 },
             },
             status=status.HTTP_201_CREATED,

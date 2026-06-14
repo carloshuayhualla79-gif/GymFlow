@@ -1,5 +1,6 @@
 """Tests de la API de gimnasios: listado y onboarding (alta gym + admin)."""
 import pytest
+from django.core import mail
 
 from apps.users.models import User
 from apps.gyms.models import Gym
@@ -31,6 +32,21 @@ def test_superadmin_onboards_gym_and_admin(auth, superadmin):
     assert admin.role == "admin"
     assert admin.gym_id == gym.id
     assert admin.check_password("PowerGym123")  # contraseña hasheada y válida
+
+
+def test_onboard_sends_welcome_email(auth, superadmin):
+    mail.outbox.clear()
+    resp = auth(superadmin).post(ONBOARD_URL, VALID_PAYLOAD, format="json")
+    assert resp.status_code == 201
+    assert resp.data["admin"]["email_sent"] is True
+
+    assert len(mail.outbox) == 1
+    msg = mail.outbox[0]
+    assert msg.to == ["jorge@powergym.pe"]
+    assert "PowerGym Surco" in msg.subject
+    # La contraseña NUNCA debe viajar en el correo.
+    assert "PowerGym123" not in msg.body
+    assert "/login" in msg.body
 
 
 def test_onboard_duplicate_admin_email_rejected(auth, superadmin, admin_a):

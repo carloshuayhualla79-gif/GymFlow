@@ -27,7 +27,7 @@ export interface OnboardPayload {
 
 export interface OnboardResult {
   gym: Gym;
-  admin: { id: string; full_name: string; email: string };
+  admin: { id: string; full_name: string; email: string; email_sent: boolean };
 }
 
 const gymKeys = { all: ["gyms"] as const };

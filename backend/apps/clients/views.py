@@ -182,6 +182,15 @@ class ClientImportView(APIView):
                 )
                 created += 1
 
+                # Fecha de inscripción (columna opcional). created_at es
+                # auto_now_add, así que para respetar la fecha del Excel hay que
+                # sobrescribirla con un UPDATE (que sí ignora auto_now_add).
+                fecha_registro = self._parse_date(row, col, "fecha_registro")
+                if fecha_registro:
+                    from datetime import datetime, time
+                    dt = timezone.make_aware(datetime.combine(fecha_registro, time(12, 0)))
+                    Client.objects.filter(pk=client.pk).update(created_at=dt)
+
             # ── Membresía opcional ────────────────────────────────────────────
             plan_name = get("plan")
             if plan_name and not client.memberships.exists():

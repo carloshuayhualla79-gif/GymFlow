@@ -89,7 +89,11 @@ function ImportModal({ onClose }: { onClose: () => void }) {
                 <span>• tipo_documento</span><span>• numero_documento</span>
                 <span>• fecha_nacimiento</span><span>• telefono</span>
                 <span>• email</span><span>• notas</span>
+                <span>• fecha_registro</span>
               </div>
+              <p className="text-xs text-slate-400 mt-1">
+                <code>fecha_registro</code>: fecha de inscripción (si se omite, se usa hoy).
+              </p>
               <p className="text-xs text-slate-400 mt-2">
                 tipo_documento: <code>dni</code>, <code>ce</code>, <code>passport</code>, <code>ruc</code>, <code>other</code>
               </p>

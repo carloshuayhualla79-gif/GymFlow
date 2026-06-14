@@ -16,10 +16,14 @@ interface KpiCardProps {
   trendLabel?: string;
   icon: React.ReactNode;
   iconBg: string;
+  /** Clase de fondo para el filo de acento superior (p. ej. "bg-blue-500"). */
+  accent: string;
+  /** Índice para escalonar la entrada. */
+  index?: number;
   loading?: boolean;
 }
 
-function KpiCard({ label, value, sub, trend, trendLabel, icon, iconBg, loading }: KpiCardProps) {
+function KpiCard({ label, value, sub, trend, trendLabel, icon, iconBg, accent, index = 0, loading }: KpiCardProps) {
   const TrendIcon =
     trend === "up" ? TrendingUp : trend === "down" ? TrendingDown : Minus;
   const trendColor =
@@ -30,9 +34,17 @@ function KpiCard({ label, value, sub, trend, trendLabel, icon, iconBg, loading }
       : "text-slate-400";
 
   return (
-    <div className="bg-white border border-slate-200 rounded-xl p-5">
+    <div
+      className="fade-in card-lift group relative overflow-hidden bg-white border border-slate-200 rounded-2xl p-5"
+      style={{ animationDelay: `${index * 70}ms` }}
+    >
+      {/* Filo de acento: identifica el KPI sin recargar la tarjeta */}
+      <span className={`absolute inset-x-0 top-0 h-1 ${accent} opacity-80`} />
+
       <div className="flex items-start justify-between">
-        <div className={`p-2.5 rounded-xl ${iconBg}`}>{icon}</div>
+        <div className={`p-2.5 rounded-xl ${iconBg} transition-transform duration-300 group-hover:-rotate-6`}>
+          {icon}
+        </div>
         {trendLabel && trend && (
           <span className={`flex items-center gap-1 text-xs font-medium ${trendColor}`}>
             <TrendIcon size={13} />
@@ -41,14 +53,16 @@ function KpiCard({ label, value, sub, trend, trendLabel, icon, iconBg, loading }
         )}
       </div>
       {loading ? (
-        <div className="mt-3 space-y-2">
-          <div className="h-7 w-24 bg-slate-100 rounded animate-pulse" />
+        <div className="mt-4 space-y-2">
+          <div className="h-8 w-24 bg-slate-100 rounded animate-pulse" />
           <div className="h-4 w-32 bg-slate-100 rounded animate-pulse" />
         </div>
       ) : (
-        <div className="mt-3">
-          <p className="text-2xl font-bold text-slate-800">{value}</p>
-          <p className="text-sm text-slate-500 mt-0.5">{label}</p>
+        <div className="mt-4">
+          <p className="font-display text-[2rem] leading-none font-semibold text-slate-800 tabular-nums">
+            {value}
+          </p>
+          <p className="text-sm text-slate-500 mt-2">{label}</p>
           {sub && <p className="text-xs text-slate-400 mt-1">{sub}</p>}
         </div>
       )}
@@ -68,54 +82,65 @@ function RevenueChart({ data, loading }: RevenueChartProps) {
   const max = Math.max(...amounts, 1);
 
   return (
-    <div className="bg-white border border-slate-200 rounded-xl p-5">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-sm font-semibold text-slate-700">Ingresos — últimos 6 meses</h3>
-        <span className="text-xs text-slate-400">PEN</span>
+    <div className="bg-white border border-slate-200 rounded-2xl p-5">
+      <div className="flex items-end justify-between mb-5">
+        <div>
+          <h3 className="font-display text-base font-semibold text-slate-800">Ingresos</h3>
+          <p className="text-xs text-slate-400 mt-0.5">Últimos 6 meses</p>
+        </div>
+        <span className="text-[10px] font-medium uppercase tracking-wider text-slate-400 bg-slate-50 border border-slate-200 rounded-full px-2 py-0.5">
+          PEN
+        </span>
       </div>
 
       {loading ? (
-        <div className="flex items-end gap-2 h-32">
+        <div className="flex items-end gap-2.5 h-32">
           {[55, 40, 70, 50, 85, 60].map((h, i) => (
             <div
               key={i}
-              className="flex-1 bg-slate-100 rounded-t animate-pulse"
+              className="flex-1 bg-slate-100 rounded-t-md animate-pulse"
               style={{ height: `${h}%` }}
             />
           ))}
         </div>
       ) : (
         <>
-          <div className="flex items-end gap-2 h-32">
+          <div className="flex items-end gap-2.5 h-32 border-b border-slate-100">
             {data.map((d, i) => {
               const pct = max > 0 ? (parseFloat(d.amount) / max) * 100 : 0;
               const isLast = i === data.length - 1;
               return (
-                <div key={d.label} className="flex-1 flex flex-col items-center gap-1 group">
+                <div key={d.label} className="flex-1 flex flex-col items-center gap-1 group h-full justify-end">
                   <div className="w-full relative flex justify-center">
                     {/* Tooltip */}
-                    <div className="absolute -top-7 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-10">
+                    <div className="absolute -top-7 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-xs px-2 py-1 rounded-md opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-10 tabular-nums shadow-warm">
                       S/ {parseFloat(d.amount).toFixed(0)}
                     </div>
                   </div>
-                  <div className="w-full flex items-end" style={{ height: "7rem" }}>
-                    <div
-                      className={`w-full rounded-t transition-all duration-500 ${
-                        isLast ? "bg-blue-500" : "bg-blue-200 group-hover:bg-blue-300"
-                      }`}
-                      style={{ height: `${Math.max(pct, 2)}%` }}
-                    />
-                  </div>
+                  <div
+                    className={`w-full rounded-t-md transition-all duration-500 ${
+                      isLast
+                        ? "bg-gradient-to-t from-blue-600 to-blue-400 shadow-[0_4px_14px_-4px_rgba(190,77,38,0.5)]"
+                        : "bg-blue-100 group-hover:bg-blue-200"
+                    }`}
+                    style={{ height: `${Math.max(pct, 2)}%`, transitionTimingFunction: "var(--ease-warm)" }}
+                  />
                 </div>
               );
             })}
           </div>
-          <div className="flex gap-2 mt-2">
-            {data.map((d) => (
-              <div key={d.label} className="flex-1 text-center text-xs text-slate-400">
-                {d.label}
-              </div>
-            ))}
+          <div className="flex gap-2.5 mt-2">
+            {data.map((d, i) => {
+              const isLast = i === data.length - 1;
+              return (
+                <div
+                  key={d.label}
+                  className={`flex-1 text-center text-xs ${isLast ? "text-blue-700 font-semibold" : "text-slate-400"}`}
+                >
+                  {d.label}
+                </div>
+              );
+            })}
           </div>
         </>
       )}
@@ -161,10 +186,7 @@ function GymDashboard() {
     <div>
       {/* Saludo */}
       <div className="mb-6">
-        <h2 className="text-xl font-semibold text-slate-800">
-          {firstName ? `Hola, ${firstName} 👋` : "Dashboard"}
-        </h2>
-        <p className="text-sm text-slate-500 mt-0.5">
+        <p className="text-xs font-medium uppercase tracking-[0.14em] text-slate-400">
           {new Date().toLocaleDateString("es-PE", {
             weekday: "long",
             day: "numeric",
@@ -172,25 +194,39 @@ function GymDashboard() {
             year: "numeric",
           })}
         </p>
+        <h2 className="font-display text-3xl font-semibold text-slate-800 mt-1">
+          {firstName ? (
+            <>
+              Hola, <span className="text-blue-700">{firstName}</span>
+            </>
+          ) : (
+            "Dashboard"
+          )}
+        </h2>
       </div>
 
       {/* KPI grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
         <KpiCard
+          index={0}
           label="Clientes activos"
           value={data?.active_clients ?? 0}
           icon={<Users size={18} className="text-blue-600" />}
           iconBg="bg-blue-50"
+          accent="bg-blue-500"
           loading={isLoading}
         />
         <KpiCard
+          index={1}
           label="Check-ins hoy"
           value={data?.checkins_today ?? 0}
           icon={<CheckSquare size={18} className="text-emerald-600" />}
           iconBg="bg-emerald-50"
+          accent="bg-emerald-500"
           loading={isLoading}
         />
         <KpiCard
+          index={2}
           label="Ingresos este mes"
           value={data ? `S/ ${parseFloat(data.revenue_this_month).toFixed(0)}` : "—"}
           sub={data ? `Hoy: S/ ${parseFloat(data.payments_today).toFixed(0)}` : undefined}
@@ -198,13 +234,16 @@ function GymDashboard() {
           trendLabel={revTrend?.pct}
           icon={<TrendingUp size={18} className="text-violet-600" />}
           iconBg="bg-violet-50"
+          accent="bg-violet-500"
           loading={isLoading}
         />
         <KpiCard
+          index={3}
           label="Por vencer (7 días)"
           value={data?.expiring_soon_count ?? 0}
           icon={<AlertTriangle size={18} className="text-amber-500" />}
           iconBg="bg-amber-50"
+          accent="bg-amber-400"
           loading={isLoading}
         />
       </div>
@@ -235,49 +274,62 @@ function PlatformDashboard() {
   return (
     <div>
       <div className="mb-6">
-        <h2 className="text-xl font-semibold text-slate-800">Vista de plataforma</h2>
-        <p className="text-sm text-slate-500 mt-0.5">
-          Resumen de todos los gimnasios registrados.
+        <p className="text-xs font-medium uppercase tracking-[0.14em] text-slate-400">
+          Resumen general
+        </p>
+        <h2 className="font-display text-3xl font-semibold text-slate-800 mt-1">
+          Vista de plataforma
+        </h2>
+        <p className="text-sm text-slate-500 mt-1">
+          Todos los gimnasios registrados, de un vistazo.
         </p>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
         <KpiCard
+          index={0}
           label="Gimnasios"
           value={data?.total_gyms ?? 0}
           sub={data ? `${data.active_gyms} activos` : undefined}
           icon={<Building2 size={18} className="text-blue-600" />}
           iconBg="bg-blue-50"
+          accent="bg-blue-500"
           loading={isLoading}
         />
         <KpiCard
+          index={1}
           label="Socios (total)"
           value={data?.total_clients ?? 0}
           icon={<Users size={18} className="text-emerald-600" />}
           iconBg="bg-emerald-50"
+          accent="bg-emerald-500"
           loading={isLoading}
         />
         <KpiCard
+          index={2}
           label="Ingresos del mes"
           value={data ? `S/ ${parseFloat(data.revenue_this_month).toFixed(0)}` : "—"}
           sub="Todos los gimnasios"
           icon={<TrendingUp size={18} className="text-violet-600" />}
           iconBg="bg-violet-50"
+          accent="bg-violet-500"
           loading={isLoading}
         />
         <KpiCard
+          index={3}
           label="Check-ins hoy"
           value={data?.checkins_today ?? 0}
           sub="Todos los gimnasios"
           icon={<CheckSquare size={18} className="text-amber-500" />}
           iconBg="bg-amber-50"
+          accent="bg-amber-400"
           loading={isLoading}
         />
       </div>
 
       <button
         onClick={() => navigate("/gyms")}
-        className="w-full flex items-center justify-between bg-white border border-slate-200 hover:border-blue-300 rounded-xl p-5 text-left transition-colors group"
+        className="card-lift w-full flex items-center justify-between bg-white border border-slate-200 hover:border-blue-300 rounded-2xl p-5 text-left group"
       >
         <div className="flex items-center gap-3">
           <span className="p-2.5 rounded-xl bg-blue-50">

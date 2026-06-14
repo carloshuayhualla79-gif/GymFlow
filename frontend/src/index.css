@@ -54,9 +54,69 @@
   --color-red-600: #c8341f;
   --color-red-700: #a52819;
 
+  /* ── Acentos secundarios, retemplados a tonos cálidos ──────────────
+     Estos colores aparecían "crudos" de Tailwind (el morado/ámbar genérico
+     de IA). Los redefinimos para que se integren en la paleta Barrio sin
+     tocar cada componente. */
+
+  /* Aviso / por vencer → miel-mostaza (reemplaza amber) */
+  --color-amber-50: #fbf3df;
+  --color-amber-100: #f7e7bf;
+  --color-amber-200: #efd28d;
+  --color-amber-300: #e6ba5c;
+  --color-amber-400: #d9a032;
+  --color-amber-500: #c5871a;
+  --color-amber-600: #a66f12;
+  --color-amber-700: #855811;
+  --color-amber-800: #6a4612;
+
+  /* Éxito → mismo verde oliva que emerald (reemplaza green) */
+  --color-green-50: #eef2e4;
+  --color-green-100: #dfe9c9;
+  --color-green-200: #c7d9a3;
+  --color-green-500: #6f9442;
+  --color-green-600: #5c7c36;
+  --color-green-700: #49642c;
+  --color-green-800: #3a5024;
+
+  /* Transferencia / dato monetario → ciruela cálida (reemplaza violet) */
+  --color-violet-50: #f4ecf1;
+  --color-violet-100: #e9d7e2;
+  --color-violet-200: #d6b4ca;
+  --color-violet-500: #9c5781;
+  --color-violet-600: #844468;
+  --color-violet-700: #6c3654;
+
+  /* Yape / superadmin → berry vinoso (reemplaza purple) */
+  --color-purple-50: #f7e9f0;
+  --color-purple-100: #f0d4e3;
+  --color-purple-200: #e0aecb;
+  --color-purple-500: #ab437f;
+  --color-purple-600: #93336a;
+  --color-purple-700: #7a2c59;
+
+  /* Plin → pino teal apagado (reemplaza teal) */
+  --color-teal-50: #e3f0ec;
+  --color-teal-100: #cfe7e0;
+  --color-teal-200: #a6d2c6;
+  --color-teal-500: #2f8472;
+  --color-teal-600: #266d5e;
+  --color-teal-700: #205a4e;
+
+  /* Congelada → denim apagado (reemplaza sky) */
+  --color-sky-50: #e8eef4;
+  --color-sky-100: #d8e3ee;
+  --color-sky-200: #b7cbdd;
+  --color-sky-500: #4a708f;
+  --color-sky-600: #3d5e79;
+  --color-sky-700: #344e64;
+
   /* Sombra cálida (tinte marrón en vez de negro puro) */
   --shadow-warm: 0 4px 24px -6px rgba(94, 60, 40, 0.18);
   --shadow-warm-lg: 0 18px 50px -12px rgba(94, 60, 40, 0.28);
+
+  /* Curva de easing propia para microinteracciones con intención */
+  --ease-warm: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 * {
@@ -114,4 +174,70 @@ h2 {
 ::-webkit-scrollbar-thumb:hover {
   background: var(--color-slate-400);
   background-clip: content-box;
+}
+
+/* Foco visible y cálido (accesibilidad) sin ensuciar el clic con mouse */
+:focus-visible {
+  outline: 2px solid var(--color-blue-500);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Cifras alineadas: evita el "baile" de dígitos en montos y KPIs */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+/* Utilidad: tarjeta con elevación cálida que reacciona al hover */
+.card-lift {
+  transition:
+    transform 0.25s var(--ease-warm),
+    box-shadow 0.25s var(--ease-warm),
+    border-color 0.25s var(--ease-warm);
+}
+.card-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-warm);
+  border-color: var(--color-slate-300);
+}
+
+/* Aparición suave al montar (uso puntual con animation-delay inline) */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.rise-in {
+  animation: rise-in 0.5s var(--ease-warm) both;
+}
+
+/* Entrada solo-opacidad: para elementos que también usan .card-lift, así la
+   animación de transform no "congela" el translateY del hover. */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.fade-in {
+  animation: fade-in 0.5s var(--ease-warm) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -68,11 +68,11 @@ export default function LoginPage() {
           <span className="font-display text-xl font-semibold tracking-tight">GymFlow</span>
         </div>
 
-        <div className="relative z-10">
-          <h1 className="font-display text-4xl xl:text-[2.75rem] leading-[1.1] font-semibold text-white">
+        <div className="relative z-10 rise-in">
+          <h1 className="font-display text-4xl xl:text-[2.9rem] leading-[1.08] font-semibold text-white">
             Tu gimnasio,
             <br />
-            sin complicaciones.
+            <span className="italic font-normal text-blue-100">sin complicaciones.</span>
           </h1>
           <p className="mt-4 text-blue-100/90 text-[15px] leading-relaxed max-w-sm">
             Socios, membresías, cobros y asistencias en un solo lugar.
@@ -85,7 +85,8 @@ export default function LoginPage() {
               { k: "Cobros", v: "en segundos" },
               { k: "Alertas", v: "automáticas" },
             ].map((s) => (
-              <div key={s.k}>
+              <div key={s.k} className="relative pl-3">
+                <span className="absolute left-0 top-1 bottom-1 w-0.5 rounded-full bg-blue-50/40" />
                 <p className="font-display text-lg font-semibold text-white">{s.k}</p>
                 <p className="text-xs text-blue-100/70">{s.v}</p>
               </div>
@@ -100,7 +101,7 @@ export default function LoginPage() {
 
       {/* ── Panel derecho: formulario ── */}
       <main className="flex-1 flex items-center justify-center p-6 sm:p-10">
-        <div className="w-full max-w-sm">
+        <div className="w-full max-w-sm rise-in">
           {/* Marca (visible en móvil donde no hay hero) */}
           <div className="lg:hidden flex items-center gap-2.5 mb-10 justify-center">
             <span className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center">

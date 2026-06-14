@@ -7,10 +7,12 @@ from rest_framework.views import APIView
 
 from core.mixins import resolve_gym_id
 from core.permissions import IsGymAdmin
+from core.permissions import IsSuperAdmin
 from .serializers import (
     DashboardStatsSerializer,
     DashboardAlertSerializer,
     CashReportSerializer,
+    PlatformStatsSerializer,
 )
 from .services import DashboardService
 
@@ -73,3 +75,12 @@ class CashReportView(APIView):
 
         report = DashboardService.get_cash_report(gym_id, day)
         return Response(CashReportSerializer(report).data)
+
+
+class PlatformStatsView(APIView):
+    """Totales de toda la plataforma. Solo superadmin (dueño de la plataforma)."""
+    permission_classes = [IsAuthenticated, IsSuperAdmin]
+
+    def get(self, request):
+        stats = DashboardService.get_platform_stats()
+        return Response(PlatformStatsSerializer(stats).data)

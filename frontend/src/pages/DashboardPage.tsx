@@ -1,8 +1,10 @@
-import { Users, TrendingUp, CheckSquare, AlertTriangle, TrendingDown, Minus } from "lucide-react";
-import { useDashboardStats } from "@/api/dashboard";
+import { useNavigate } from "react-router-dom";
+import { Users, TrendingUp, CheckSquare, AlertTriangle, TrendingDown, Minus, Building2, ArrowRight } from "lucide-react";
+import { useDashboardStats, usePlatformStats } from "@/api/dashboard";
 import ExpiringWidget from "@/components/memberships/ExpiringWidget";
 import AlertsPanel from "@/components/dashboard/AlertsPanel";
 import { useAuthStore } from "@/store/authStore";
+import { useGymContext } from "@/store/gymContext";
 
 // ── KPI card ──────────────────────────────────────────────────
 
@@ -136,7 +138,19 @@ function pctChange(current: string, previous: string): { pct: string; trend: "up
   };
 }
 
+// El superadmin sin gimnasio activo ve el panel de plataforma; al "entrar" a un
+// gimnasio (o si es admin/trainer) ve el dashboard operativo de ese gym.
 export default function DashboardPage() {
+  const role = useAuthStore((s) => s.user?.role);
+  const activeGym = useGymContext((s) => s.activeGym);
+
+  if (role === "superadmin" && !activeGym) {
+    return <PlatformDashboard />;
+  }
+  return <GymDashboard />;
+}
+
+function GymDashboard() {
   const { data, isLoading } = useDashboardStats();
   const user = useAuthStore((s) => s.user);
   const firstName = user?.full_name?.split(" ")[0] ?? "";
@@ -208,6 +222,79 @@ export default function DashboardPage() {
           <ExpiringWidget />
         </div>
       </div>
+    </div>
+  );
+}
+
+// ── Dashboard de plataforma (superadmin) ──────────────────────
+
+function PlatformDashboard() {
+  const { data, isLoading } = usePlatformStats();
+  const navigate = useNavigate();
+
+  return (
+    <div>
+      <div className="mb-6">
+        <h2 className="text-xl font-semibold text-slate-800">Vista de plataforma</h2>
+        <p className="text-sm text-slate-500 mt-0.5">
+          Resumen de todos los gimnasios registrados.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+        <KpiCard
+          label="Gimnasios"
+          value={data?.total_gyms ?? 0}
+          sub={data ? `${data.active_gyms} activos` : undefined}
+          icon={<Building2 size={18} className="text-blue-600" />}
+          iconBg="bg-blue-50"
+          loading={isLoading}
+        />
+        <KpiCard
+          label="Socios (total)"
+          value={data?.total_clients ?? 0}
+          icon={<Users size={18} className="text-emerald-600" />}
+          iconBg="bg-emerald-50"
+          loading={isLoading}
+        />
+        <KpiCard
+          label="Ingresos del mes"
+          value={data ? `S/ ${parseFloat(data.revenue_this_month).toFixed(0)}` : "—"}
+          sub="Todos los gimnasios"
+          icon={<TrendingUp size={18} className="text-violet-600" />}
+          iconBg="bg-violet-50"
+          loading={isLoading}
+        />
+        <KpiCard
+          label="Check-ins hoy"
+          value={data?.checkins_today ?? 0}
+          sub="Todos los gimnasios"
+          icon={<CheckSquare size={18} className="text-amber-500" />}
+          iconBg="bg-amber-50"
+          loading={isLoading}
+        />
+      </div>
+
+      <button
+        onClick={() => navigate("/gyms")}
+        className="w-full flex items-center justify-between bg-white border border-slate-200 hover:border-blue-300 rounded-xl p-5 text-left transition-colors group"
+      >
+        <div className="flex items-center gap-3">
+          <span className="p-2.5 rounded-xl bg-blue-50">
+            <Building2 size={18} className="text-blue-600" />
+          </span>
+          <div>
+            <p className="font-medium text-slate-800">Administrar gimnasios</p>
+            <p className="text-sm text-slate-500">
+              Da de alta nuevos gimnasios o entra a administrar uno existente.
+            </p>
+          </div>
+        </div>
+        <ArrowRight
+          size={18}
+          className="text-slate-300 group-hover:text-blue-600 group-hover:translate-x-0.5 transition-all"
+        />
+      </button>
     </div>
   );
 }

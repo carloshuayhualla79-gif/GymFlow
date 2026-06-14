@@ -36,3 +36,11 @@ class CashReportSerializer(serializers.Serializer):
     total = serializers.CharField()
     count = serializers.IntegerField()
     by_method = CashByMethodSerializer(many=True)
+
+
+class PlatformStatsSerializer(serializers.Serializer):
+    total_gyms = serializers.IntegerField()
+    active_gyms = serializers.IntegerField()
+    total_clients = serializers.IntegerField()
+    revenue_this_month = serializers.CharField()
+    checkins_today = serializers.IntegerField()

@@ -8,6 +8,7 @@ from apps.clients.models import Client
 from apps.memberships.models import Membership
 from apps.payments.models import Payment
 from apps.attendance.models import Attendance
+from apps.gyms.models import Gym
 
 MONTH_NAMES_ES = [
     "", "Ene", "Feb", "Mar", "Abr", "May", "Jun",
@@ -144,6 +145,36 @@ class DashboardService:
         "plin": "Plin",
         "other": "Otro",
     }
+
+    @staticmethod
+    def get_platform_stats():
+        """Totales de TODA la plataforma (para el superadmin, sin gym propio)."""
+        today = date.today()
+        first_day_this_month = today.replace(day=1)
+
+        total_gyms = Gym.objects.count()
+        active_gyms = Gym.objects.filter(status="active").count()
+
+        total_clients = Client.objects.filter(
+            status=Client.Status.ACTIVE, deleted_at__isnull=True
+        ).count()
+
+        revenue_this_month = (
+            Payment.objects.filter(
+                status=Payment.Status.COMPLETED,
+                created_at__date__gte=first_day_this_month,
+            ).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+        )
+
+        checkins_today = Attendance.objects.filter(check_in_time__date=today).count()
+
+        return {
+            "total_gyms": total_gyms,
+            "active_gyms": active_gyms,
+            "total_clients": total_clients,
+            "revenue_this_month": str(revenue_this_month),
+            "checkins_today": checkins_today,
+        }
 
     @staticmethod
     def get_cash_report(gym_id, day):

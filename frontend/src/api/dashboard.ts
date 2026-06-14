@@ -56,6 +56,26 @@ export function useCashReport(date: string) {
   });
 }
 
+export interface PlatformStats {
+  total_gyms: number;
+  active_gyms: number;
+  total_clients: number;
+  revenue_this_month: string;
+  checkins_today: number;
+}
+
+export function usePlatformStats(enabled = true) {
+  return useQuery({
+    queryKey: ["dashboard", "platform"],
+    queryFn: async () => {
+      const { data } = await api.get<PlatformStats>("/dashboard/platform/");
+      return data;
+    },
+    enabled,
+    staleTime: 60_000,
+  });
+}
+
 export type AlertPriority = "high" | "medium" | "low";
 export type AlertType = "expiring_urgent" | "expiring_soon" | "at_risk" | string;
 

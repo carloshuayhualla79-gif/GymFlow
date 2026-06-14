@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   Building2,
   Plus,
@@ -9,9 +11,11 @@ import {
   CheckCircle2,
   Copy,
   Check,
+  LogIn,
 } from "lucide-react";
 import Modal from "@/components/ui/Modal";
 import { useGyms, useOnboardGym, type OnboardResult } from "@/api/gyms";
+import { useGymContext } from "@/store/gymContext";
 import { parseApiError } from "@/lib/apiErrors";
 
 const ONBOARD_FIELDS = [
@@ -29,6 +33,15 @@ export default function GymsPage() {
   const { data: gyms, isLoading, isError } = useGyms();
   const [modalOpen, setModalOpen] = useState(false);
   const [created, setCreated] = useState<OnboardResult | null>(null);
+  const enterGym = useGymContext((s) => s.enterGym);
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
+  const handleEnterGym = (id: string, name: string) => {
+    enterGym({ id, name });
+    queryClient.clear(); // limpia datos cacheados de otro contexto
+    navigate("/dashboard");
+  };
 
   return (
     <div className="max-w-5xl">
@@ -99,6 +112,13 @@ export default function GymsPage() {
                   <Mail size={14} /> {g.admin_email ?? "sin admin"}
                 </span>
               </div>
+              <button
+                onClick={() => handleEnterGym(g.id, g.name)}
+                className="mt-4 w-full flex items-center justify-center gap-1.5 text-sm font-medium border border-slate-300 text-slate-700 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700 py-2 rounded-lg transition-colors"
+              >
+                <LogIn size={15} />
+                Administrar
+              </button>
             </div>
           ))}
         </div>

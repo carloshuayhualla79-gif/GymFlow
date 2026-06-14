@@ -37,6 +37,15 @@ class GymScopedMixin:
         soft = self._has_soft_delete(qs)
 
         if user.role == "superadmin":
+            # Si el superadmin "entró" a un gym (gym_id en la query), lo filtra
+            # a ese gym; si no, ve todos los gimnasios.
+            gym_id = resolve_gym_id(self.request)
+            if gym_id:
+                return (
+                    qs.filter(gym_id=gym_id, deleted_at__isnull=True)
+                    if soft
+                    else qs.filter(gym_id=gym_id)
+                )
             return qs.filter(deleted_at__isnull=True) if soft else qs
 
         gym_id = resolve_gym_id(self.request)

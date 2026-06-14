@@ -1,5 +1,6 @@
 import axios, { type InternalAxiosRequestConfig } from "axios";
 import { useAuthStore } from "@/store/authStore";
+import { useGymContext } from "@/store/gymContext";
 
 const api = axios.create({
   baseURL: `${import.meta.env.VITE_API_URL ?? ""}/api/v1`,
@@ -8,9 +9,16 @@ const api = axios.create({
 
 // ── Request: inyecta Bearer token ─────────────────────────────────────────────
 api.interceptors.request.use((config) => {
-  const token = useAuthStore.getState().token;
+  const { token, user } = useAuthStore.getState();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
+  }
+  // Superadmin "dentro" de un gimnasio: inyecta gym_id para scopear el backend.
+  if (user?.role === "superadmin") {
+    const activeGym = useGymContext.getState().activeGym;
+    if (activeGym) {
+      config.params = { ...(config.params || {}), gym_id: activeGym.id };
+    }
   }
   return config;
 });

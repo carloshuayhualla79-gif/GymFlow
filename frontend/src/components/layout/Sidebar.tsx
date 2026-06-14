@@ -12,12 +12,16 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuthStore, type UserRole } from "@/store/authStore";
+import { useGymContext } from "@/store/gymContext";
 
 interface NavItem {
   to: string;
   label: string;
   icon: React.ReactNode;
   roles: UserRole[];
+  // Secciones propias de un gimnasio: para el superadmin solo se muestran
+  // cuando "entró" a un gimnasio concreto (no en la vista de plataforma).
+  gymScoped?: boolean;
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -32,36 +36,42 @@ const NAV_ITEMS: NavItem[] = [
     label: "Clientes",
     icon: <Users size={18} />,
     roles: ["superadmin", "admin", "trainer"],
+    gymScoped: true,
   },
   {
     to: "/memberships",
     label: "Membresías",
     icon: <Dumbbell size={18} />,
     roles: ["superadmin", "admin", "trainer"],
+    gymScoped: true,
   },
   {
     to: "/payments",
     label: "Pagos",
     icon: <CreditCard size={18} />,
     roles: ["superadmin", "admin"],
+    gymScoped: true,
   },
   {
     to: "/cash",
     label: "Caja",
     icon: <Wallet size={18} />,
     roles: ["superadmin", "admin"],
+    gymScoped: true,
   },
   {
     to: "/attendance",
     label: "Check-in",
     icon: <CheckSquare size={18} />,
     roles: ["superadmin", "admin", "trainer"],
+    gymScoped: true,
   },
   {
     to: "/staff",
     label: "Staff",
     icon: <UserCog size={18} />,
     roles: ["superadmin", "admin"],
+    gymScoped: true,
   },
   {
     to: "/gyms",
@@ -85,8 +95,15 @@ interface SidebarProps {
 export default function Sidebar({ open, onClose }: SidebarProps) {
   const user = useAuthStore((s) => s.user);
   const role = user?.role ?? "trainer";
+  const activeGym = useGymContext((s) => s.activeGym);
+  const isSuperadmin = role === "superadmin";
 
-  const visibleItems = NAV_ITEMS.filter((item) => item.roles.includes(role));
+  const visibleItems = NAV_ITEMS.filter((item) => {
+    if (!item.roles.includes(role)) return false;
+    // El superadmin solo ve las secciones de gimnasio cuando entró a uno.
+    if (isSuperadmin && item.gymScoped && !activeGym) return false;
+    return true;
+  });
 
   return (
     <>
@@ -124,12 +141,23 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
           </button>
         </div>
 
-        {/* Gym name */}
-        {user?.gym_name && (
+        {/* Contexto: gimnasio del admin, o vista de plataforma / gym activo del superadmin */}
+        {isSuperadmin ? (
           <div className="mx-5 mb-2 px-3 py-2 rounded-lg bg-white/5 ring-1 ring-white/5">
-            <p className="text-[10px] uppercase tracking-wider text-slate-500">Gimnasio</p>
-            <p className="text-sm text-slate-200 truncate font-medium">{user.gym_name}</p>
+            <p className="text-[10px] uppercase tracking-wider text-slate-500">
+              {activeGym ? "Administrando" : "Vista"}
+            </p>
+            <p className="text-sm text-slate-200 truncate font-medium">
+              {activeGym ? activeGym.name : "Plataforma (todos los gimnasios)"}
+            </p>
           </div>
+        ) : (
+          user?.gym_name && (
+            <div className="mx-5 mb-2 px-3 py-2 rounded-lg bg-white/5 ring-1 ring-white/5">
+              <p className="text-[10px] uppercase tracking-wider text-slate-500">Gimnasio</p>
+              <p className="text-sm text-slate-200 truncate font-medium">{user.gym_name}</p>
+            </div>
+          )
         )}
 
         {/* Nav */}

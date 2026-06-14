@@ -1,7 +1,9 @@
-import { Menu, LogOut } from "lucide-react";
+import { Menu, LogOut, Building2, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import api from "@/api/axios";
 import { useAuthStore } from "@/store/authStore";
+import { useGymContext } from "@/store/gymContext";
 
 interface TopbarProps {
   onMenuClick: () => void;
@@ -11,13 +13,25 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
   const user = useAuthStore((s) => s.user);
   const refreshToken = useAuthStore((s) => s.refreshToken);
   const logout = useAuthStore((s) => s.logout);
+  const activeGym = useGymContext((s) => s.activeGym);
+  const exitGym = useGymContext((s) => s.exitGym);
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
+  const isSuperadmin = user?.role === "superadmin";
+
+  const handleExitGym = () => {
+    exitGym();
+    queryClient.clear(); // descarta datos cacheados del gym anterior
+    navigate("/gyms");
+  };
 
   const handleLogout = async () => {
     // Blacklist del refresh token en el backend (best-effort)
     if (refreshToken) {
       api.post("/auth/logout/", { refresh: refreshToken }).catch(() => {});
     }
+    exitGym();
     logout();
     navigate("/login", { replace: true });
   };
@@ -31,6 +45,24 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
       >
         <Menu size={20} />
       </button>
+
+      {/* Banner: superadmin administrando un gimnasio concreto */}
+      {isSuperadmin && activeGym && (
+        <div className="flex items-center gap-2 bg-blue-50 border border-blue-200 text-blue-800 rounded-lg pl-3 pr-1.5 py-1">
+          <Building2 size={15} className="shrink-0" />
+          <span className="text-sm font-medium truncate max-w-[160px]">
+            {activeGym.name}
+          </span>
+          <button
+            onClick={handleExitGym}
+            className="flex items-center gap-1 text-xs text-blue-600 hover:text-white hover:bg-blue-600 px-2 py-1 rounded-md transition-colors"
+            title="Salir del gimnasio"
+          >
+            <X size={13} />
+            Salir
+          </button>
+        </div>
+      )}
 
       <div className="flex-1" />
 

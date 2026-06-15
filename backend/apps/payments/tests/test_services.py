@@ -32,6 +32,23 @@ def test_create_with_membership_creates_both(make_client, make_plan, gym_a):
     assert Membership.objects.filter(client=client).count() == 1
 
 
+def test_renewal_supersedes_previous_active_membership(make_client, make_plan, make_membership, gym_a):
+    """Al renovar, la membresía anterior (por vencer) deja de estar activa."""
+    client = make_client(gym_a)
+    plan = make_plan(gym_a, duration_days=30)
+    old = make_membership(client, plan, days=1, status="active")  # vence mañana
+
+    PaymentService.create_with_membership(
+        gym_id=gym_a.id, client_id=client.id, plan_id=plan.id,
+        amount="80.00", method="cash",
+    )
+
+    old.refresh_from_db()
+    assert old.status == Membership.Status.EXPIRED
+    # Solo queda UNA membresía activa (la nueva).
+    assert Membership.objects.filter(client=client, status=Membership.Status.ACTIVE).count() == 1
+
+
 def test_create_with_membership_passes_reference(make_client, make_plan, gym_a):
     client = make_client(gym_a)
     plan = make_plan(gym_a)

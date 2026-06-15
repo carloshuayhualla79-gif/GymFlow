@@ -142,8 +142,8 @@ export default function AssignMembershipModal({
           <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-lg p-3">
             <AlertTriangle size={16} className="text-amber-500 shrink-0 mt-0.5" />
             <p className="text-xs text-amber-800">
-              Este cliente ya tiene una membresía activa. Registrar este pago crea
-              una nueva membresía (no reemplaza la anterior).
+              Este cliente <strong>ya tiene una membresía activa</strong>. Al continuar
+              se registra una nueva y la anterior queda <strong>reemplazada</strong>.
             </p>
           </div>
         )}

@@ -122,6 +122,22 @@ def test_search_by_name(auth, admin_a, gym_a, make_client):
     assert resp.data["count"] == 1
 
 
+# ── Aislamiento del superadmin (no debe mezclar gimnasios) ────────────────────
+def test_superadmin_without_gym_sees_no_clients(auth, superadmin, gym_a, make_client):
+    make_client(gym_a, status="active")
+    resp = auth(superadmin).get(CLIENTS_URL, {"status": "active"})
+    assert resp.status_code == 200
+    assert resp.data["count"] == 0  # sin gym seleccionado -> vacío, no fuga
+
+
+def test_superadmin_with_gym_id_only_sees_that_gym(auth, superadmin, gym_a, gym_b, make_client):
+    make_client(gym_a, status="active")
+    make_client(gym_b, status="active")
+    resp = auth(superadmin).get(CLIENTS_URL, {"status": "active", "gym_id": str(gym_a.id)})
+    assert resp.status_code == 200
+    assert resp.data["count"] == 1  # solo el gym A, aunque filtre por estado
+
+
 # ── Importación desde Excel ───────────────────────────────────────────────────
 def test_import_creates_payment_dated_at_start(auth, admin_a):
     start = date.today().replace(day=1)

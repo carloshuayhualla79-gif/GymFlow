@@ -1,9 +1,10 @@
 from datetime import date
+from django.core.cache import cache
 from django.db import transaction
 from rest_framework.exceptions import ValidationError
 
 from apps.clients.models import Client
-from apps.memberships.models import MembershipPlan
+from apps.memberships.models import Membership, MembershipPlan
 from apps.memberships.services import MembershipService
 from .models import Payment
 
@@ -38,6 +39,14 @@ class PaymentService:
 
         membership = MembershipService.create_from_plan(client, plan, start_date=start_date)
 
+        # Renovación: la membresía nueva reemplaza cualquier membresía activa o
+        # congelada previa del cliente. Así no quedan dos membresías activas a la
+        # vez ni la anterior (por vencer) sigue apareciendo en alertas.
+        Membership.objects.filter(
+            client=client,
+            status__in=[Membership.Status.ACTIVE, Membership.Status.FROZEN],
+        ).exclude(pk=membership.pk).update(status=Membership.Status.EXPIRED)
+
         payment = Payment.objects.create(
             gym_id=gym_id,
             client=client,
@@ -48,4 +57,8 @@ class PaymentService:
             reference=reference,
             notes=notes,
         )
+
+        # Refresca el dashboard de inmediato (stats y alertas están cacheados 60s).
+        cache.delete(f"dashboard_stats_{gym_id}")
+        cache.delete(f"dashboard_alerts_{gym_id}")
         return payment

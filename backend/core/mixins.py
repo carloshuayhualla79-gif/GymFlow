@@ -37,8 +37,10 @@ class GymScopedMixin:
         soft = self._has_soft_delete(qs)
 
         if user.role == "superadmin":
-            # Si el superadmin "entró" a un gym (gym_id en la query), lo filtra
-            # a ese gym; si no, ve todos los gimnasios.
+            # El superadmin debe "entrar" a un gym (gym_id en la query) para ver
+            # sus datos. Sin gym seleccionado NO se mezclan datos de todos los
+            # gimnasios: un endpoint con scope de gym devuelve vacío (aislamiento
+            # multi-tenant garantizado en el backend, sin depender del frontend).
             gym_id = resolve_gym_id(self.request)
             if gym_id:
                 return (
@@ -46,7 +48,7 @@ class GymScopedMixin:
                     if soft
                     else qs.filter(gym_id=gym_id)
                 )
-            return qs.filter(deleted_at__isnull=True) if soft else qs
+            return qs.none()
 
         gym_id = resolve_gym_id(self.request)
         if gym_id:

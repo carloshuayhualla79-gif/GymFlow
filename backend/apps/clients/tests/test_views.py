@@ -140,7 +140,9 @@ def test_superadmin_with_gym_id_only_sees_that_gym(auth, superadmin, gym_a, gym_
 
 # ── Importación desde Excel ───────────────────────────────────────────────────
 def test_import_creates_payment_dated_at_start(auth, admin_a):
-    start = date.today().replace(day=1)
+    # Fecha PASADA (3 meses atrás): el pago debe quedar fechado ahí, no hoy,
+    # para que la gráfica de ingresos reparta por meses.
+    start = (date.today().replace(day=10) - timedelta(days=90))
     headers = [
         "nombres", "apellidos", "tipo_documento", "numero_documento",
         "plan", "precio_plan", "duracion_dias", "fecha_inicio", "fecha_fin",
@@ -163,6 +165,7 @@ def test_import_creates_payment_dated_at_start(auth, admin_a):
     assert p.method == "yape"
     # El pago se fecha en la fecha de inicio (no en "hoy"), para la gráfica.
     assert p.created_at.date() == start
+    assert p.created_at.date() != date.today()
 
 
 def test_import_without_amount_creates_no_payment(auth, admin_a):

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Dumbbell, ArrowRight, Loader2 } from "lucide-react";
 import api from "@/api/axios";
 import { useAuthStore, type AuthUser } from "@/store/authStore";
@@ -136,9 +136,17 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1.5">
-                Contraseña
-              </label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="block text-sm font-medium text-slate-700">
+                  Contraseña
+                </label>
+                <Link
+                  to="/forgot-password"
+                  className="text-xs font-medium text-blue-700 hover:text-blue-800"
+                >
+                  ¿Olvidaste tu contraseña?
+                </Link>
+              </div>
               <input
                 type="password"
                 value={password}

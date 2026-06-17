@@ -3,6 +3,8 @@ import ProtectedRoute from "@/router/ProtectedRoute";
 import AppLayout from "@/components/layout/AppLayout";
 import Toaster from "@/components/ui/Toaster";
 import LoginPage from "@/pages/LoginPage";
+import ForgotPasswordPage from "@/pages/ForgotPasswordPage";
+import ResetPasswordPage from "@/pages/ResetPasswordPage";
 import DashboardPage from "@/pages/DashboardPage";
 import ClientsPage from "@/pages/ClientsPage";
 import ClientFormPage from "@/pages/ClientFormPage";
@@ -19,8 +21,10 @@ export default function App() {
     <BrowserRouter>
       <Toaster />
       <Routes>
-        {/* Pública */}
+        {/* Públicas */}
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
 
         {/* Protegidas */}
         <Route element={<ProtectedRoute />}>

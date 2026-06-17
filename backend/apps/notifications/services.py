@@ -41,14 +41,47 @@ def send_admin_welcome_email(admin, gym):
     msg.attach_alternative(html_body, "text/html")
     msg.send()
 
+    _warn_if_not_delivered(admin.email)
+    return True
+
+
+def send_password_reset_email(user, reset_url):
+    """
+    Envía el enlace para restablecer la contraseña. `reset_url` apunta a la
+    página del frontend con el uid + token. Lanza excepción si el envío falla.
+    """
+    if not user.email:
+        return False
+
+    context = {
+        "name": user.first_name,
+        "reset_url": reset_url,
+    }
+    html_body = render_to_string("emails/password_reset.html", context)
+    text_body = strip_tags(html_body)
+
+    msg = EmailMultiAlternatives(
+        subject="Restablece tu contraseña — GymFlow",
+        body=text_body,
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        to=[user.email],
+    )
+    msg.attach_alternative(html_body, "text/html")
+    msg.send()
+
+    _warn_if_not_delivered(user.email)
+    return True
+
+
+def _warn_if_not_delivered(email):
+    """Avisa en logs si el backend de correo es de consola (no entrega real)."""
     backend = getattr(settings, "EMAIL_BACKEND", "")
     if "console" in backend or "dummy" in backend:
         logger.warning(
-            "EMAIL_BACKEND='%s': el correo de bienvenida para %s se imprimió pero "
-            "NO se entregó realmente. Configura SMTP para envío real.",
+            "EMAIL_BACKEND='%s': el correo para %s se imprimió pero NO se entregó "
+            "realmente. Configura un proveedor (Brevo) para envío real.",
             backend,
-            admin.email,
+            email,
         )
     else:
-        logger.info("Correo de bienvenida enviado al admin %s (gym %s)", admin.email, gym.name)
-    return True
+        logger.info("Correo enviado a %s", email)

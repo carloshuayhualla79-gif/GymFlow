@@ -184,5 +184,8 @@ ADMIN_EMAIL = config("ADMIN_EMAIL", default="")
 # el frontend mostraría "No se pudo conectar").
 EMAIL_TIMEOUT = config("EMAIL_TIMEOUT", default=10, cast=int)
 
+# El enlace de "restablecer contraseña" caduca en 1 hora (seguridad).
+PASSWORD_RESET_TIMEOUT = 3600
+
 # ── App vars ──────────────────────────────────────────────────────────────────
 FRONTEND_URL = config("FRONTEND_URL", default="http://localhost:5173")

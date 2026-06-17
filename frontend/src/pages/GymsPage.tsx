@@ -361,6 +361,17 @@ function OnboardForm({ onCreated }: { onCreated: (r: OnboardResult) => void }) {
         {onboard.isPending && <Loader2 className="animate-spin" size={16} />}
         Crear gimnasio
       </button>
+
+      <p className="text-xs text-slate-400 text-center">
+        Al crear el gimnasio, el administrador acepta los{" "}
+        <a href="/terminos" target="_blank" rel="noreferrer" className="underline hover:text-slate-600">
+          Términos
+        </a>{" "}
+        y la{" "}
+        <a href="/privacidad" target="_blank" rel="noreferrer" className="underline hover:text-slate-600">
+          Política de Privacidad
+        </a>.
+      </p>
     </form>
   );
 }

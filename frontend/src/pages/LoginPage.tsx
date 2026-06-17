@@ -185,6 +185,12 @@ export default function LoginPage() {
           <p className="mt-8 text-center text-xs text-slate-400">
             ¿Problemas para entrar? Contacta al administrador de tu gimnasio.
           </p>
+
+          <p className="mt-4 text-center text-xs text-slate-400">
+            <Link to="/privacidad" className="hover:text-slate-600">Privacidad</Link>
+            <span className="mx-2 text-slate-300">·</span>
+            <Link to="/terminos" className="hover:text-slate-600">Términos</Link>
+          </p>
         </div>
       </main>
     </div>

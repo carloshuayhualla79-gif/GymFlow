@@ -19,7 +19,7 @@ export default function ExpiringWidget() {
   const [payFor, setPayFor] = useState<ExpiringMembership | null>(null);
 
   return (
-    <div className="bg-white border border-slate-200 rounded-xl p-5">
+    <div className="bg-white border border-slate-200 rounded-2xl p-5">
       <div className="flex items-center gap-2 mb-4">
         <CalendarClock size={18} className="text-amber-500" />
         <h3 className="text-sm font-semibold text-slate-700">

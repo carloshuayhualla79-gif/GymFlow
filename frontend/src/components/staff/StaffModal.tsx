@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
-import { Loader2 } from "lucide-react";
 import Modal from "@/components/ui/Modal";
+import Button from "@/components/ui/Button";
 import {
   useCreateStaff,
   useUpdateStaff,
@@ -194,21 +194,12 @@ export default function StaffModal({ open, onClose, staff }: Props) {
         )}
 
         <div className="flex justify-end gap-3 pt-1">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
-          >
+          <Button type="button" variant="ghost" onClick={onClose}>
             Cancelar
-          </button>
-          <button
-            type="submit"
-            disabled={pending}
-            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
-          >
-            {pending && <Loader2 className="animate-spin" size={16} />}
+          </Button>
+          <Button type="submit" loading={pending}>
             {isEdit ? "Guardar cambios" : "Crear usuario"}
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>
@@ -216,10 +207,10 @@ export default function StaffModal({ open, onClose, staff }: Props) {
 }
 
 function inputCls(error?: string) {
-  return `w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 ${
+  return `w-full px-4 py-2.5 border rounded-xl text-sm bg-white text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 transition-shadow ${
     error
-      ? "border-red-400 focus:ring-red-400"
-      : "border-slate-300 focus:ring-blue-500"
+      ? "border-red-400 focus:ring-red-400/60 focus:border-red-400"
+      : "border-slate-300 focus:ring-blue-500/60 focus:border-blue-400"
   }`;
 }
 

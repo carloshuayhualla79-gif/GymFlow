@@ -17,6 +17,8 @@ import { useCheckIn, useAttendances } from "@/api/activity";
 import { parseApiError } from "@/lib/apiErrors";
 import MembershipBadge from "@/components/clients/MembershipBadge";
 import { useDebounce } from "@/hooks/useDebounce";
+import PageHeader from "@/components/ui/PageHeader";
+import Button from "@/components/ui/Button";
 import type { Client } from "@/types/client";
 import type { CheckInResult } from "@/api/activity";
 
@@ -119,7 +121,7 @@ function ClientSearch({ selected, onSelect, disabled }: ClientSearchProps) {
           onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
           onFocus={() => setOpen(true)}
           placeholder="Buscar por nombre o código…"
-          className="w-full pl-9 pr-4 py-3 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="w-full pl-9 pr-4 py-3 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/60 focus:border-blue-400 transition-shadow"
           autoComplete="off"
         />
         {isFetching && (
@@ -259,15 +261,19 @@ export default function AttendancePage() {
 
   return (
     <div className="max-w-5xl">
-      <div className="flex items-center gap-2 mb-6">
-        <CheckSquare size={22} className="text-blue-600" />
-        <h2 className="text-xl font-semibold text-slate-800">Check-in</h2>
-      </div>
+      <PageHeader
+        eyebrow={
+          <span className="inline-flex items-center gap-1.5">
+            <CheckSquare size={13} className="text-blue-600" /> Asistencia
+          </span>
+        }
+        title="Check-in"
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
         {/* ── Panel izquierdo: formulario check-in ── */}
         <div className="lg:col-span-2">
-          <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+          <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
             <h3 className="text-sm font-semibold text-slate-700">Registrar entrada</h3>
 
             {feedback && (
@@ -297,29 +303,26 @@ export default function AttendancePage() {
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Observación…"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/60 focus:border-blue-400 transition-shadow"
                 />
               </div>
 
-              <button
+              <Button
                 type="submit"
-                disabled={!selected || checkIn.isPending}
-                className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-medium py-2.5 rounded-xl transition-colors"
+                disabled={!selected}
+                loading={checkIn.isPending}
+                icon={<CheckSquare size={18} />}
+                className="w-full py-2.5"
               >
-                {checkIn.isPending ? (
-                  <Loader2 size={18} className="animate-spin" />
-                ) : (
-                  <CheckSquare size={18} />
-                )}
                 Registrar check-in
-              </button>
+              </Button>
             </form>
           </div>
         </div>
 
         {/* ── Panel derecho: historial del día ── */}
         <div className="lg:col-span-3">
-          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
             {/* Cabecera con selector de fecha */}
             <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 bg-slate-50">
               <div className="flex items-center gap-2">
@@ -347,7 +350,7 @@ export default function AttendancePage() {
                   value={historyDate}
                   max={todayISO()}
                   onChange={(e) => { setHistoryDate(e.target.value); setHistoryPage(1); }}
-                  className="text-xs border border-slate-300 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="text-xs border border-slate-300 rounded-xl px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500/60 focus:border-blue-400 transition-shadow"
                 />
               </div>
             </div>

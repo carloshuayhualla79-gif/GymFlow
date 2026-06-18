@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Wallet, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import { useCashReport } from "@/api/dashboard";
+import PageHeader from "@/components/ui/PageHeader";
 
 function todayISO(): string {
   return new Date().toISOString().slice(0, 10);
@@ -40,13 +41,17 @@ export default function CashReportPage() {
   return (
     <div className="max-w-3xl">
       {/* Cabecera */}
-      <div className="flex items-center gap-2 mb-6">
-        <Wallet size={22} className="text-blue-600" />
-        <h2 className="text-xl font-semibold text-slate-800">Corte de caja</h2>
-      </div>
+      <PageHeader
+        eyebrow={
+          <span className="inline-flex items-center gap-1.5">
+            <Wallet size={13} className="text-blue-600" /> Caja
+          </span>
+        }
+        title="Corte de caja"
+      />
 
       {/* Selector de fecha */}
-      <div className="flex items-center justify-between bg-white border border-slate-200 rounded-xl p-3 mb-5">
+      <div className="flex items-center justify-between bg-white border border-slate-200 rounded-2xl p-3 mb-5">
         <button
           onClick={() => setDate((d) => shiftDay(d, -1))}
           className="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors"
@@ -61,7 +66,7 @@ export default function CashReportPage() {
             value={date}
             max={todayISO()}
             onChange={(e) => setDate(e.target.value || todayISO())}
-            className="text-sm border border-slate-300 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="text-sm border border-slate-300 rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500/60 focus:border-blue-400"
           />
           <span className="text-xs text-slate-400 mt-1 capitalize">
             {formatLongDate(date)}
@@ -93,14 +98,14 @@ export default function CashReportPage() {
             <p className="text-xs uppercase tracking-wider text-slate-400">
               Total cobrado {isToday ? "hoy" : "ese día"}
             </p>
-            <p className="text-4xl font-bold mt-1">S/ {total.toFixed(2)}</p>
+            <p className="font-display text-4xl font-bold mt-1 tabular-nums">S/ {total.toFixed(2)}</p>
             <p className="text-sm text-slate-400 mt-2">
               {data?.count ?? 0} {data?.count === 1 ? "pago" : "pagos"} registrados
             </p>
           </div>
 
           {/* Desglose por método */}
-          <div className="bg-white border border-slate-200 rounded-xl p-5">
+          <div className="bg-white border border-slate-200 rounded-2xl p-5">
             <h3 className="text-sm font-semibold text-slate-700 mb-4">
               Desglose por método de pago
             </h3>

@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Search, UserPlus, ChevronLeft, ChevronRight, Users, Upload, X, CheckCircle, AlertCircle, Loader2, Trash2 } from "lucide-react";
+import { Search, UserPlus, ChevronLeft, ChevronRight, Users, Upload, CheckCircle, AlertCircle, Trash2 } from "lucide-react";
 import { useClients } from "@/api/clients";
 import { useDebounce } from "@/hooks/useDebounce";
 import MembershipBadge from "@/components/clients/MembershipBadge";
@@ -8,6 +8,11 @@ import type { ClientStatus } from "@/types/client";
 import api from "@/api/axios";
 import { useAuthStore } from "@/store/authStore";
 import { useQueryClient } from "@tanstack/react-query";
+import PageHeader from "@/components/ui/PageHeader";
+import Button from "@/components/ui/Button";
+import Input from "@/components/ui/Input";
+import Select from "@/components/ui/Select";
+import Modal from "@/components/ui/Modal";
 
 const PAGE_SIZE = 25;
 
@@ -70,131 +75,122 @@ function ImportModal({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md">
-        <div className="flex items-center justify-between p-5 border-b border-slate-100">
-          <div className="flex items-center gap-2">
-            <Upload size={18} className="text-blue-600" />
-            <h3 className="font-semibold text-slate-800">Importar clientes desde Excel</h3>
-          </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 transition-colors">
-            <X size={20} />
-          </button>
-        </div>
-        <div className="p-5 space-y-4">
-          {!result && (
-            <div className="bg-slate-50 rounded-lg p-3 text-sm text-slate-600 space-y-1">
-              <p className="font-medium text-slate-700">Columnas requeridas en el Excel:</p>
-              <div className="grid grid-cols-2 gap-x-4 mt-1 font-mono text-xs text-slate-500">
-                <span>• nombres</span><span>• apellidos</span>
-                <span>• tipo_documento</span><span>• numero_documento</span>
-                <span>• fecha_nacimiento</span><span>• telefono</span>
-                <span>• email</span><span>• notas</span>
-                <span>• fecha_registro</span>
-              </div>
-              <p className="text-xs text-slate-400 mt-1">
-                <code>fecha_registro</code>: fecha de inscripción (si se omite, se usa hoy).
-              </p>
-              <p className="text-xs text-slate-400 mt-2">
-                tipo_documento: <code>dni</code>, <code>ce</code>, <code>passport</code>, <code>ruc</code>, <code>other</code>
-              </p>
-              <p className="font-medium text-slate-700 pt-2">Membresía y pago (opcional):</p>
-              <div className="grid grid-cols-2 gap-x-4 mt-1 font-mono text-xs text-slate-500">
-                <span>• plan</span><span>• precio_plan</span>
-                <span>• duracion_dias</span><span>• fecha_inicio</span>
-                <span>• fecha_fin</span><span>• monto_pagado</span>
-                <span>• metodo_pago</span>
-              </div>
-              <p className="text-xs text-slate-400 mt-2">
-                Si incluyes <code>plan</code>, se crea la membresía. El estado (activa/vencida) se calcula con <code>fecha_fin</code>.
-              </p>
-              <p className="text-xs text-slate-400 mt-1">
-                Si incluyes <code>monto_pagado</code>, se registra el pago (fechado en <code>fecha_inicio</code>) y aparece en ingresos.
-                <code>metodo_pago</code>: <code>cash</code>, <code>card</code>, <code>yape</code>, <code>plin</code>, <code>transfer</code>.
-              </p>
-            </div>
-          )}
-          {result && (
-            <div className="space-y-3">
-              <div className="flex items-center gap-2 text-green-700 bg-green-50 rounded-lg px-4 py-3">
-                <CheckCircle size={18} />
-                <span className="font-medium">Importación completada</span>
-              </div>
-              <div className="grid grid-cols-5 gap-2 text-center">
-                <div className="bg-green-50 rounded-lg p-3">
-                  <p className="text-2xl font-bold text-green-700">{result.created}</p>
-                  <p className="text-xs text-green-600 mt-0.5">Creados</p>
-                </div>
-                <div className="bg-blue-50 rounded-lg p-3">
-                  <p className="text-2xl font-bold text-blue-700">{result.memberships_created}</p>
-                  <p className="text-xs text-blue-600 mt-0.5">Membresías</p>
-                </div>
-                <div className="bg-violet-50 rounded-lg p-3">
-                  <p className="text-2xl font-bold text-violet-700">{result.payments_created}</p>
-                  <p className="text-xs text-violet-600 mt-0.5">Pagos</p>
-                </div>
-                <div className="bg-slate-50 rounded-lg p-3">
-                  <p className="text-2xl font-bold text-slate-600">{result.skipped}</p>
-                  <p className="text-xs text-slate-500 mt-0.5">Omitidos</p>
-                </div>
-                <div className="bg-red-50 rounded-lg p-3">
-                  <p className="text-2xl font-bold text-red-600">{result.errors.length}</p>
-                  <p className="text-xs text-red-500 mt-0.5">Errores</p>
-                </div>
-              </div>
-              {result.errors.length > 0 && (
-                <div className="bg-red-50 rounded-lg p-3 max-h-32 overflow-y-auto space-y-1">
-                  {result.errors.map((e, i) => (
-                    <p key={i} className="text-xs text-red-700">
-                      <span className="font-medium">Fila {e.fila}:</span> {e.error}
-                    </p>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-          {!result && (
-            <>
-              <div
-                onClick={() => fileRef.current?.click()}
-                className="border-2 border-dashed border-slate-300 hover:border-blue-400 rounded-xl p-6 text-center cursor-pointer transition-colors group"
-              >
-                <Upload size={24} className="mx-auto text-slate-300 group-hover:text-blue-400 mb-2 transition-colors" />
-                {file ? (
-                  <p className="text-sm font-medium text-slate-700">{file.name}</p>
-                ) : (
-                  <>
-                    <p className="text-sm text-slate-500">Haz clic para seleccionar el archivo</p>
-                    <p className="text-xs text-slate-400 mt-1">Solo archivos .xlsx</p>
-                  </>
-                )}
-                <input ref={fileRef} type="file" accept=".xlsx,.xls" onChange={handleFile} className="hidden" />
-              </div>
-              {error && (
-                <div className="flex items-center gap-2 text-red-700 bg-red-50 rounded-lg px-3 py-2 text-sm">
-                  <AlertCircle size={16} /> {error}
-                </div>
-              )}
-            </>
-          )}
-        </div>
-        <div className="flex justify-end gap-2 px-5 pb-5">
-          <button onClick={onClose} className="px-4 py-2 text-sm text-slate-600 hover:text-slate-800 transition-colors">
+    <Modal
+      open
+      onClose={onClose}
+      title="Importar clientes desde Excel"
+      icon={<Upload size={18} className="text-blue-600" />}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
             {result ? "Cerrar" : "Cancelar"}
-          </button>
+          </Button>
           {!result && (
-            <button
-              onClick={handleImport}
-              disabled={!file || loading}
-              className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg transition-colors"
-            >
-              {loading ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />}
+            <Button onClick={handleImport} disabled={!file} loading={loading} icon={<Upload size={15} />}>
               {loading ? "Importando…" : "Importar"}
-            </button>
+            </Button>
           )}
-        </div>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        {!result && (
+          <div className="bg-slate-50 rounded-xl p-3 text-sm text-slate-600 space-y-1">
+            <p className="font-medium text-slate-700">Columnas requeridas en el Excel:</p>
+            <div className="grid grid-cols-2 gap-x-4 mt-1 font-mono text-xs text-slate-500">
+              <span>• nombres</span><span>• apellidos</span>
+              <span>• tipo_documento</span><span>• numero_documento</span>
+              <span>• fecha_nacimiento</span><span>• telefono</span>
+              <span>• email</span><span>• notas</span>
+              <span>• fecha_registro</span>
+            </div>
+            <p className="text-xs text-slate-400 mt-1">
+              <code>fecha_registro</code>: fecha de inscripción (si se omite, se usa hoy).
+            </p>
+            <p className="text-xs text-slate-400 mt-2">
+              tipo_documento: <code>dni</code>, <code>ce</code>, <code>passport</code>, <code>ruc</code>, <code>other</code>
+            </p>
+            <p className="font-medium text-slate-700 pt-2">Membresía y pago (opcional):</p>
+            <div className="grid grid-cols-2 gap-x-4 mt-1 font-mono text-xs text-slate-500">
+              <span>• plan</span><span>• precio_plan</span>
+              <span>• duracion_dias</span><span>• fecha_inicio</span>
+              <span>• fecha_fin</span><span>• monto_pagado</span>
+              <span>• metodo_pago</span>
+            </div>
+            <p className="text-xs text-slate-400 mt-2">
+              Si incluyes <code>plan</code>, se crea la membresía. El estado (activa/vencida) se calcula con <code>fecha_fin</code>.
+            </p>
+            <p className="text-xs text-slate-400 mt-1">
+              Si incluyes <code>monto_pagado</code>, se registra el pago (fechado en <code>fecha_inicio</code>) y aparece en ingresos.
+              <code>metodo_pago</code>: <code>cash</code>, <code>card</code>, <code>yape</code>, <code>plin</code>, <code>transfer</code>.
+            </p>
+          </div>
+        )}
+        {result && (
+          <div className="space-y-3">
+            <div className="flex items-center gap-2 text-green-700 bg-green-50 rounded-xl px-4 py-3">
+              <CheckCircle size={18} />
+              <span className="font-medium">Importación completada</span>
+            </div>
+            <div className="grid grid-cols-5 gap-2 text-center">
+              <div className="bg-green-50 rounded-xl p-3">
+                <p className="text-2xl font-bold text-green-700 tabular-nums">{result.created}</p>
+                <p className="text-xs text-green-600 mt-0.5">Creados</p>
+              </div>
+              <div className="bg-blue-50 rounded-xl p-3">
+                <p className="text-2xl font-bold text-blue-700 tabular-nums">{result.memberships_created}</p>
+                <p className="text-xs text-blue-600 mt-0.5">Membresías</p>
+              </div>
+              <div className="bg-violet-50 rounded-xl p-3">
+                <p className="text-2xl font-bold text-violet-700 tabular-nums">{result.payments_created}</p>
+                <p className="text-xs text-violet-600 mt-0.5">Pagos</p>
+              </div>
+              <div className="bg-slate-50 rounded-xl p-3">
+                <p className="text-2xl font-bold text-slate-600 tabular-nums">{result.skipped}</p>
+                <p className="text-xs text-slate-500 mt-0.5">Omitidos</p>
+              </div>
+              <div className="bg-red-50 rounded-xl p-3">
+                <p className="text-2xl font-bold text-red-600 tabular-nums">{result.errors.length}</p>
+                <p className="text-xs text-red-500 mt-0.5">Errores</p>
+              </div>
+            </div>
+            {result.errors.length > 0 && (
+              <div className="bg-red-50 rounded-xl p-3 max-h-32 overflow-y-auto space-y-1">
+                {result.errors.map((e, i) => (
+                  <p key={i} className="text-xs text-red-700">
+                    <span className="font-medium">Fila {e.fila}:</span> {e.error}
+                  </p>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+        {!result && (
+          <>
+            <div
+              onClick={() => fileRef.current?.click()}
+              className="border-2 border-dashed border-slate-300 hover:border-blue-400 rounded-xl p-6 text-center cursor-pointer transition-colors group"
+            >
+              <Upload size={24} className="mx-auto text-slate-300 group-hover:text-blue-400 mb-2 transition-colors" />
+              {file ? (
+                <p className="text-sm font-medium text-slate-700">{file.name}</p>
+              ) : (
+                <>
+                  <p className="text-sm text-slate-500">Haz clic para seleccionar el archivo</p>
+                  <p className="text-xs text-slate-400 mt-1">Solo archivos .xlsx</p>
+                </>
+              )}
+              <input ref={fileRef} type="file" accept=".xlsx,.xls" onChange={handleFile} className="hidden" />
+            </div>
+            {error && (
+              <div className="flex items-center gap-2 text-red-700 bg-red-50 rounded-xl px-3 py-2 text-sm">
+                <AlertCircle size={16} /> {error}
+              </div>
+            )}
+          </>
+        )}
       </div>
-    </div>
+    </Modal>
   );
 }
 
@@ -221,42 +217,37 @@ function DeleteClientModal({ clientId, clientName, onClose }: { clientId: string
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm">
-        <div className="flex items-center justify-between p-5 border-b border-slate-100">
-          <div className="flex items-center gap-2">
-            <Trash2 size={18} className="text-red-500" />
-            <h3 className="font-semibold text-slate-800">Eliminar cliente</h3>
-          </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 transition-colors">
-            <X size={20} />
-          </button>
-        </div>
-        <div className="p-5 space-y-3">
-          <p className="text-sm text-slate-600">
-            ¿Seguro que quieres eliminar a <span className="font-semibold text-slate-800">{clientName}</span>? Esta acción no se puede deshacer.
-          </p>
-          {error && (
-            <div className="flex items-center gap-2 text-red-700 bg-red-50 rounded-lg px-3 py-2 text-sm">
-              <AlertCircle size={16} /> {error}
-            </div>
-          )}
-        </div>
-        <div className="flex justify-end gap-2 px-5 pb-5">
-          <button onClick={onClose} className="px-4 py-2 text-sm text-slate-600 hover:text-slate-800 transition-colors">
-            Cancelar
-          </button>
-          <button
+    <Modal
+      open
+      onClose={onClose}
+      title="Eliminar cliente"
+      maxWidth="sm"
+      icon={<Trash2 size={18} className="text-red-500" />}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>Cancelar</Button>
+          <Button
             onClick={handleDelete}
-            disabled={loading}
-            className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-sm font-medium rounded-lg transition-colors"
+            loading={loading}
+            icon={<Trash2 size={15} />}
+            className="bg-red-600 hover:bg-red-700 border-0 text-white shadow-none"
           >
-            {loading ? <Loader2 size={15} className="animate-spin" /> : <Trash2 size={15} />}
             {loading ? "Eliminando…" : "Eliminar"}
-          </button>
-        </div>
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-3">
+        <p className="text-sm text-slate-600">
+          ¿Seguro que quieres eliminar a <span className="font-semibold text-slate-800">{clientName}</span>? Esta acción no se puede deshacer.
+        </p>
+        {error && (
+          <div className="flex items-center gap-2 text-red-700 bg-red-50 rounded-xl px-3 py-2 text-sm">
+            <AlertCircle size={16} /> {error}
+          </div>
+        )}
       </div>
-    </div>
+    </Modal>
   );
 }
 
@@ -288,68 +279,58 @@ function DeleteAllModal({ total, onClose }: { total: number; onClose: () => void
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm">
-        <div className="flex items-center justify-between p-5 border-b border-slate-100">
-          <div className="flex items-center gap-2">
-            <Trash2 size={18} className="text-red-500" />
-            <h3 className="font-semibold text-slate-800">Eliminar todos los clientes</h3>
-          </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 transition-colors">
-            <X size={20} />
-          </button>
-        </div>
-        <div className="p-5 space-y-4">
-          {done ? (
-            <div className="text-center py-4">
-              <div className="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-3">
-                <CheckCircle size={24} className="text-green-600" />
-              </div>
-              <p className="font-medium text-slate-800">{deleted} clientes eliminados</p>
-              <p className="text-sm text-slate-500 mt-1">La lista de clientes está vacía ahora.</p>
-            </div>
-          ) : (
-            <>
-              <div className="bg-red-50 border border-red-100 rounded-lg p-3 text-sm text-red-700">
-                Esta acción eliminará <span className="font-bold">{total} clientes</span> del gimnasio. No se puede deshacer.
-              </div>
-              <div>
-                <label className="block text-sm text-slate-600 mb-1.5">
-                  Escribe <span className="font-mono font-bold text-slate-800">ELIMINAR</span> para confirmar
-                </label>
-                <input
-                  type="text"
-                  value={confirm}
-                  onChange={(e) => setConfirm(e.target.value)}
-                  placeholder="ELIMINAR"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-400"
-                />
-              </div>
-              {error && (
-                <div className="flex items-center gap-2 text-red-700 bg-red-50 rounded-lg px-3 py-2 text-sm">
-                  <AlertCircle size={16} /> {error}
-                </div>
-              )}
-            </>
-          )}
-        </div>
-        <div className="flex justify-end gap-2 px-5 pb-5">
-          <button onClick={onClose} className="px-4 py-2 text-sm text-slate-600 hover:text-slate-800 transition-colors">
-            {done ? "Cerrar" : "Cancelar"}
-          </button>
+    <Modal
+      open
+      onClose={onClose}
+      title="Eliminar todos los clientes"
+      maxWidth="sm"
+      icon={<Trash2 size={18} className="text-red-500" />}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>{done ? "Cerrar" : "Cancelar"}</Button>
           {!done && (
-            <button
+            <Button
               onClick={handleDelete}
-              disabled={confirm !== "ELIMINAR" || loading}
-              className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg transition-colors"
+              disabled={confirm !== "ELIMINAR"}
+              loading={loading}
+              icon={<Trash2 size={15} />}
+              className="bg-red-600 hover:bg-red-700 border-0 text-white shadow-none"
             >
-              {loading ? <Loader2 size={15} className="animate-spin" /> : <Trash2 size={15} />}
               {loading ? "Eliminando…" : "Eliminar todos"}
-            </button>
+            </Button>
           )}
-        </div>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        {done ? (
+          <div className="text-center py-4">
+            <div className="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-3">
+              <CheckCircle size={24} className="text-green-600" />
+            </div>
+            <p className="font-medium text-slate-800">{deleted} clientes eliminados</p>
+            <p className="text-sm text-slate-500 mt-1">La lista de clientes está vacía ahora.</p>
+          </div>
+        ) : (
+          <>
+            <div className="bg-red-50 border border-red-100 rounded-xl p-3 text-sm text-red-700">
+              Esta acción eliminará <span className="font-bold">{total} clientes</span> del gimnasio. No se puede deshacer.
+            </div>
+            <Input
+              label="Escribe ELIMINAR para confirmar"
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+              placeholder="ELIMINAR"
+            />
+            {error && (
+              <div className="flex items-center gap-2 text-red-700 bg-red-50 rounded-xl px-3 py-2 text-sm">
+                <AlertCircle size={16} /> {error}
+              </div>
+            )}
+          </>
+        )}
       </div>
-    </div>
+    </Modal>
   );
 }
 
@@ -401,68 +382,46 @@ export default function ClientsPage() {
         />
       )}
 
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-        <div>
-          <h2 className="text-xl font-semibold text-slate-800">Clientes</h2>
-          {total > 0 && (
-            <p className="text-sm text-slate-500">
-              {total} {total === 1 ? "cliente" : "clientes"}
-            </p>
-          )}
-        </div>
-        <div className="flex items-center gap-2">
-          {total > 0 && (
-            <button
-              onClick={() => setShowDeleteAll(true)}
-              className="flex items-center gap-1.5 border border-red-200 hover:border-red-400 text-red-600 text-sm font-medium px-3.5 py-2 rounded-lg transition-colors"
-            >
-              <Trash2 size={16} />
-              Eliminar todos
-            </button>
-          )}
-          <button
-            onClick={() => setShowImport(true)}
-            className="flex items-center gap-1.5 border border-slate-300 hover:border-slate-400 text-slate-700 text-sm font-medium px-3.5 py-2 rounded-lg transition-colors"
-          >
-            <Upload size={16} />
-            Importar Excel
-          </button>
-          <button
-            onClick={() => navigate("/clients/new")}
-            className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-3.5 py-2 rounded-lg transition-colors"
-          >
-            <UserPlus size={16} />
-            Nuevo cliente
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        title="Clientes"
+        subtitle={total > 0 ? `${total} ${total === 1 ? "cliente" : "clientes"}` : undefined}
+        actions={
+          <>
+            {total > 0 && (
+              <Button variant="danger" onClick={() => setShowDeleteAll(true)} icon={<Trash2 size={16} />}>
+                Eliminar todos
+              </Button>
+            )}
+            <Button variant="secondary" onClick={() => setShowImport(true)} icon={<Upload size={16} />}>
+              Importar Excel
+            </Button>
+            <Button onClick={() => navigate("/clients/new")} icon={<UserPlus size={16} />}>
+              Nuevo cliente
+            </Button>
+          </>
+        }
+      />
 
       {/* Filtros */}
       <div className="flex flex-wrap items-center gap-3 mb-4">
-        <div className="relative flex-1 min-w-[220px]">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
+        <div className="flex-1 min-w-[220px]">
+          <Input
+            icon={<Search size={16} />}
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Buscar por nombre, código, documento o teléfono…"
-            className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            aria-label="Buscar clientes"
           />
         </div>
-        <select
-          value={status}
-          onChange={(e) => setStatus(e.target.value as ClientStatus | "")}
-          className="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-        >
+        <Select value={status} onChange={(e) => setStatus(e.target.value as ClientStatus | "")}>
           <option value="">Todos los estados</option>
           <option value="active">Activos</option>
           <option value="inactive">Inactivos</option>
-        </select>
+        </Select>
       </div>
 
       {/* Tabla */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
         <table className="w-full text-sm">
           <thead>
             <tr className="bg-slate-50 text-slate-500 text-left">
@@ -494,33 +453,41 @@ export default function ClientsPage() {
                 </td>
               </tr>
             ) : (
-              clients.map((c) => (
-                <tr
-                  key={c.id}
-                  onClick={() => navigate(`/clients/${c.id}`)}
-                  className="hover:bg-slate-50 cursor-pointer transition-colors group"
-                >
-                  <td className="px-4 py-3 font-medium text-slate-800">{c.full_name}</td>
-                  <td className="px-4 py-3 text-slate-500 font-mono text-xs">{c.client_code}</td>
-                  <td className="px-4 py-3 text-slate-600">{c.phone || "—"}</td>
-                  <td className="px-4 py-3">
-                    <MembershipBadge membership={c.active_membership} />
-                  </td>
-                  <td className="px-4 py-3 text-slate-500">{formatDate(c.created_at)}</td>
-                  <td className="px-4 py-3">
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setDeleteClient({ id: c.id, name: c.full_name });
-                      }}
-                      className="p-1.5 text-slate-300 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
-                      title="Eliminar cliente"
-                    >
-                      <Trash2 size={15} />
-                    </button>
-                  </td>
-                </tr>
-              ))
+              clients.map((c) => {
+                const go = () => navigate(`/clients/${c.id}`);
+                return (
+                  <tr
+                    key={c.id}
+                    onClick={go}
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") { e.preventDefault(); go(); }
+                    }}
+                    className="hover:bg-slate-50 cursor-pointer transition-colors group focus:outline-none focus-visible:bg-blue-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500/60"
+                  >
+                    <td className="px-4 py-3 font-medium text-slate-800">{c.full_name}</td>
+                    <td className="px-4 py-3 text-slate-500 font-mono text-xs">{c.client_code}</td>
+                    <td className="px-4 py-3 text-slate-600">{c.phone || "—"}</td>
+                    <td className="px-4 py-3">
+                      <MembershipBadge membership={c.active_membership} />
+                    </td>
+                    <td className="px-4 py-3 text-slate-500 tabular-nums">{formatDate(c.created_at)}</td>
+                    <td className="px-4 py-3">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDeleteClient({ id: c.id, name: c.full_name });
+                        }}
+                        className="p-1.5 text-slate-300 hover:text-red-600 hover:bg-red-50 rounded-lg cursor-pointer transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/60"
+                        title="Eliminar cliente"
+                        aria-label={`Eliminar a ${c.full_name}`}
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })
             )}
           </tbody>
         </table>
@@ -529,27 +496,29 @@ export default function ClientsPage() {
       {/* Paginación */}
       {!isLoading && clients.length > 0 && (
         <div className="flex items-center justify-between mt-4 text-sm text-slate-500">
-          <span>
+          <span className="tabular-nums">
             Página {page} de {totalPages}
             {isFetching && <span className="ml-2 text-slate-400">actualizando…</span>}
           </span>
           <div className="flex gap-2">
-            <button
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={!data?.previous}
-              className="flex items-center gap-1 px-3 py-1.5 border border-slate-300 rounded-lg disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 transition-colors"
+              icon={<ChevronLeft size={16} />}
             >
-              <ChevronLeft size={16} />
               Anterior
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => setPage((p) => p + 1)}
               disabled={!data?.next}
-              className="flex items-center gap-1 px-3 py-1.5 border border-slate-300 rounded-lg disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 transition-colors"
             >
               Siguiente
               <ChevronRight size={16} />
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -589,20 +558,12 @@ function EmptyState({ hasFilters, onCreate, onImport }: { hasFilters: boolean; o
           <p className="text-slate-700 font-medium">Aún no hay clientes</p>
           <p className="text-sm text-slate-500 mt-1 mb-4">Registra tu primer socio o importa desde Excel.</p>
           <div className="flex gap-2">
-            <button
-              onClick={onImport}
-              className="flex items-center gap-1.5 border border-slate-300 hover:border-slate-400 text-slate-700 text-sm font-medium px-3.5 py-2 rounded-lg transition-colors"
-            >
-              <Upload size={16} />
+            <Button variant="secondary" onClick={onImport} icon={<Upload size={16} />}>
               Importar Excel
-            </button>
-            <button
-              onClick={onCreate}
-              className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-3.5 py-2 rounded-lg transition-colors"
-            >
-              <UserPlus size={16} />
+            </Button>
+            <Button onClick={onCreate} icon={<UserPlus size={16} />}>
               Nuevo cliente
-            </button>
+            </Button>
           </div>
         </>
       )}

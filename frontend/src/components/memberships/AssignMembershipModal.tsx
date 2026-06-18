@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react";
-import { Loader2, AlertTriangle, CalendarClock } from "lucide-react";
+import { AlertTriangle, CalendarClock } from "lucide-react";
 import Modal from "@/components/ui/Modal";
+import Button from "@/components/ui/Button";
 import { useActivePlans } from "@/api/plans";
 import { useCreatePayment, PAYMENT_METHODS } from "@/api/payments";
 import { parseApiError } from "@/lib/apiErrors";
@@ -142,7 +143,7 @@ export default function AssignMembershipModal({
     <Modal open={open} onClose={onClose} title={title ?? copy.title}>
       <form onSubmit={handleSubmit} className="space-y-4">
         {hasActiveMembership && (
-          <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-lg p-3">
+          <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl p-3">
             <AlertTriangle size={16} className="text-amber-500 shrink-0 mt-0.5" />
             <p className="text-xs text-amber-800">
               Este cliente <strong>ya tiene una membresía activa</strong>. Al continuar
@@ -160,7 +161,7 @@ export default function AssignMembershipModal({
             value={planId}
             onChange={(e) => setPlanId(e.target.value)}
             disabled={loadingPlans}
-            className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-sm bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/60 focus:border-blue-400 transition-shadow"
           >
             <option value="">
               {loadingPlans ? "Cargando planes…" : "Selecciona un plan"}
@@ -189,7 +190,7 @@ export default function AssignMembershipModal({
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/60 focus:border-blue-400 transition-shadow"
             />
           </div>
           <div>
@@ -208,7 +209,7 @@ export default function AssignMembershipModal({
                 min="0"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                className={`w-full ${symbol ? "pl-8" : "pl-3"} pr-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500`}
+                className={`w-full ${symbol ? "pl-8" : "pl-4"} pr-4 py-2.5 border border-slate-300 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/60 focus:border-blue-400 transition-shadow`}
               />
             </div>
           </div>
@@ -216,7 +217,7 @@ export default function AssignMembershipModal({
 
         {/* Vencimiento auto */}
         {endDatePreview && (
-          <div className="flex items-center gap-2 text-sm bg-blue-50 text-blue-800 rounded-lg px-3 py-2">
+          <div className="flex items-center gap-2 text-sm bg-blue-50 text-blue-800 rounded-xl px-3 py-2">
             <CalendarClock size={16} />
             Vence el <strong>{endDatePreview}</strong>
           </div>
@@ -230,7 +231,7 @@ export default function AssignMembershipModal({
           <select
             value={method}
             onChange={(e) => setMethod(e.target.value)}
-            className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-sm bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/60 focus:border-blue-400 transition-shadow"
           >
             {PAYMENT_METHODS.map((m) => (
               <option key={m.value} value={m.value}>
@@ -252,7 +253,7 @@ export default function AssignMembershipModal({
                 value={reference}
                 onChange={(e) => setReference(e.target.value)}
                 placeholder="N° de operación, voucher…"
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/60 focus:border-blue-400 transition-shadow"
               />
             </div>
             <div>
@@ -263,36 +264,25 @@ export default function AssignMembershipModal({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 rows={2}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/60 focus:border-blue-400 transition-shadow"
               />
             </div>
           </>
         )}
 
         {error && (
-          <p className="text-sm text-red-600 bg-red-50 px-3 py-2 rounded-lg">
+          <p className="text-sm text-red-600 bg-red-50 px-3 py-2 rounded-xl">
             {error}
           </p>
         )}
 
         <div className="flex justify-end gap-3 pt-1">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
-          >
+          <Button type="button" variant="ghost" onClick={onClose}>
             Cancelar
-          </button>
-          <button
-            type="submit"
-            disabled={createPayment.isPending || !selectedPlan}
-            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
-          >
-            {createPayment.isPending && (
-              <Loader2 className="animate-spin" size={16} />
-            )}
+          </Button>
+          <Button type="submit" loading={createPayment.isPending} disabled={!selectedPlan}>
             {copy.submit}
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>

@@ -6,7 +6,6 @@ import {
   Plus,
   Users,
   Mail,
-  Loader2,
   AlertCircle,
   AlertTriangle,
   CheckCircle2,
@@ -16,6 +15,8 @@ import {
   Trash2,
 } from "lucide-react";
 import Modal from "@/components/ui/Modal";
+import PageHeader from "@/components/ui/PageHeader";
+import Button from "@/components/ui/Button";
 import { useGyms, useOnboardGym, useDeleteGym, type Gym, type OnboardResult } from "@/api/gyms";
 import { useGymContext } from "@/store/gymContext";
 import { parseApiError } from "@/lib/apiErrors";
@@ -51,37 +52,33 @@ export default function GymsPage() {
 
   return (
     <div className="max-w-5xl">
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-2">
-          <Building2 size={22} className="text-blue-600" />
-          <h2 className="text-xl font-semibold text-slate-800">Gimnasios</h2>
-          {gyms && (
-            <span className="text-sm text-slate-400 ml-1">
-              ({gyms.length} {gyms.length === 1 ? "gimnasio" : "gimnasios"})
-            </span>
-          )}
-        </div>
-        <button
-          onClick={() => setModalOpen(true)}
-          className="flex items-center gap-1.5 text-sm bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2 rounded-lg transition-colors"
-        >
-          <Plus size={16} />
-          Nuevo gimnasio
-        </button>
-      </div>
+      <PageHeader
+        eyebrow={
+          <span className="inline-flex items-center gap-1.5">
+            <Building2 size={13} className="text-blue-600" /> Plataforma
+          </span>
+        }
+        title="Gimnasios"
+        subtitle={gyms ? `${gyms.length} ${gyms.length === 1 ? "gimnasio" : "gimnasios"}` : undefined}
+        actions={
+          <Button onClick={() => setModalOpen(true)} icon={<Plus size={16} />}>
+            Nuevo gimnasio
+          </Button>
+        }
+      />
 
       {isLoading ? (
         <div className="grid sm:grid-cols-2 gap-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-28 bg-white border border-slate-200 rounded-xl animate-pulse" />
+            <div key={i} className="h-28 bg-white border border-slate-200 rounded-2xl animate-pulse" />
           ))}
         </div>
       ) : isError ? (
-        <div className="bg-white border border-slate-200 rounded-xl p-10 text-center text-slate-500">
+        <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center text-slate-500">
           No se pudo cargar la lista de gimnasios.
         </div>
       ) : !gyms || gyms.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-xl p-12 text-center">
+        <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center">
           <Building2 size={32} className="mx-auto text-slate-300 mb-2" />
           <p className="text-slate-600 font-medium">Aún no hay gimnasios</p>
           <p className="text-slate-400 text-sm mt-1">Da de alta tu primer gimnasio cliente.</p>
@@ -89,7 +86,7 @@ export default function GymsPage() {
       ) : (
         <div className="grid sm:grid-cols-2 gap-4">
           {gyms.map((g) => (
-            <div key={g.id} className="bg-white border border-slate-200 rounded-xl p-5">
+            <div key={g.id} className="bg-white border border-slate-200 rounded-2xl p-5">
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
@@ -235,7 +232,7 @@ function DeleteGymForm({
           onChange={(e) => setConfirm(e.target.value)}
           placeholder={gym.name}
           autoFocus
-          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-400"
+          className="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-red-400/60 focus:border-red-400 transition-shadow"
         />
       </div>
 
@@ -247,20 +244,16 @@ function DeleteGymForm({
       )}
 
       <div className="flex justify-end gap-2">
-        <button
-          onClick={onCancel}
-          className="px-4 py-2 text-sm text-slate-600 hover:text-slate-800 transition-colors"
-        >
-          Cancelar
-        </button>
-        <button
+        <Button variant="ghost" onClick={onCancel}>Cancelar</Button>
+        <Button
           onClick={handleDelete}
-          disabled={!canDelete || deleteGym.isPending}
-          className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg transition-colors"
+          disabled={!canDelete}
+          loading={deleteGym.isPending}
+          icon={<Trash2 size={15} />}
+          className="bg-red-600 hover:bg-red-700 border-0 text-white shadow-none"
         >
-          {deleteGym.isPending ? <Loader2 size={15} className="animate-spin" /> : <Trash2 size={15} />}
           {deleteGym.isPending ? "Eliminando…" : "Eliminar gimnasio"}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -353,14 +346,9 @@ function OnboardForm({ onCreated }: { onCreated: (r: OnboardResult) => void }) {
         </div>
       )}
 
-      <button
-        type="submit"
-        disabled={onboard.isPending}
-        className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-medium py-2.5 rounded-xl text-sm transition-colors"
-      >
-        {onboard.isPending && <Loader2 className="animate-spin" size={16} />}
+      <Button type="submit" loading={onboard.isPending} className="w-full py-2.5">
         Crear gimnasio
-      </button>
+      </Button>
 
       <p className="text-xs text-slate-400 text-center">
         Al crear el gimnasio, el administrador acepta los{" "}
@@ -417,12 +405,9 @@ function CredentialsCard({ result, onDone }: { result: OnboardResult; onDone: ()
         (ni se envía por correo): anótala ahora si no la recuerdas.
       </p>
 
-      <button
-        onClick={onDone}
-        className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 rounded-xl text-sm transition-colors"
-      >
+      <Button onClick={onDone} className="w-full py-2.5">
         Entendido
-      </button>
+      </Button>
     </div>
   );
 }
@@ -453,8 +438,8 @@ function CredRow({ label, value, copyable }: { label: string; value: string; cop
 // ── Helpers de UI ─────────────────────────────────────────────
 
 function inp(error: boolean) {
-  return `w-full px-3 py-2 border rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-    error ? "border-red-400" : "border-slate-300"
+  return `w-full px-4 py-2.5 border rounded-xl text-sm bg-white text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 transition-shadow ${
+    error ? "border-red-400 focus:ring-red-400/60" : "border-slate-300 focus:ring-blue-500/60 focus:border-blue-400"
   }`;
 }
 

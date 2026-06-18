@@ -5,6 +5,10 @@ import { usePayments } from "@/api/payments";
 import { PAYMENT_METHODS } from "@/api/payments";
 import { useAuthStore } from "@/store/authStore";
 import { downloadReceipt } from "@/lib/receipt";
+import PageHeader from "@/components/ui/PageHeader";
+import Button from "@/components/ui/Button";
+import Input from "@/components/ui/Input";
+import Select from "@/components/ui/Select";
 
 const PAGE_SIZE = 15;
 
@@ -75,96 +79,78 @@ export default function PaymentsPage() {
   return (
     <div className="max-w-6xl">
       {/* Cabecera */}
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-2">
-          <Receipt size={22} className="text-blue-600" />
-          <h2 className="text-xl font-semibold text-slate-800">Historial de pagos</h2>
-          {data && (
-            <span className="text-sm text-slate-400 ml-1">
-              ({data.count} {data.count === 1 ? "registro" : "registros"})
-            </span>
-          )}
-        </div>
-        <button
-          onClick={() => setShowFilters((v) => !v)}
-          className={`flex items-center gap-1.5 text-sm px-3 py-2 rounded-lg border transition-colors ${
-            hasFilters
-              ? "border-blue-400 bg-blue-50 text-blue-700"
-              : "border-slate-300 text-slate-600 hover:bg-slate-50"
-          }`}
-        >
-          <SlidersHorizontal size={15} />
-          Filtros
-          {hasFilters && (
-            <span className="bg-blue-600 text-white text-xs rounded-full w-4 h-4 flex items-center justify-center">
-              {[method, dateFrom, dateTo].filter(Boolean).length}
-            </span>
-          )}
-        </button>
-      </div>
+      <PageHeader
+        eyebrow={
+          <span className="inline-flex items-center gap-1.5">
+            <Receipt size={13} className="text-blue-600" /> Caja
+          </span>
+        }
+        title="Historial de pagos"
+        subtitle={data ? `${data.count} ${data.count === 1 ? "registro" : "registros"}` : undefined}
+        actions={
+          <button
+            onClick={() => setShowFilters((v) => !v)}
+            className={`flex items-center gap-1.5 text-sm font-medium px-3.5 py-2 rounded-xl border cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 ${
+              hasFilters
+                ? "border-blue-400 bg-blue-50 text-blue-700"
+                : "border-slate-300 text-slate-600 hover:bg-slate-50"
+            }`}
+          >
+            <SlidersHorizontal size={15} />
+            Filtros
+            {hasFilters && (
+              <span className="bg-blue-600 text-white text-xs rounded-full w-4 h-4 flex items-center justify-center tabular-nums">
+                {[method, dateFrom, dateTo].filter(Boolean).length}
+              </span>
+            )}
+          </button>
+        }
+      />
 
       {/* Panel de filtros */}
       {showFilters && (
-        <div className="bg-white border border-slate-200 rounded-xl p-4 mb-4">
+        <div className="bg-white border border-slate-200 rounded-2xl p-4 mb-4">
           <div className="flex flex-wrap gap-3 items-end">
-            {/* Método */}
             <div className="min-w-[160px]">
-              <label className="block text-xs font-medium text-slate-500 mb-1">
-                Método
-              </label>
-              <select
+              <Select
+                label="Método"
                 value={method}
                 onChange={(e) => { setMethod(e.target.value); applyFilter(); }}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
                 <option value="">Todos</option>
                 {PAYMENT_METHODS.map((m) => (
                   <option key={m.value} value={m.value}>{m.label}</option>
                 ))}
-              </select>
+              </Select>
             </div>
 
-            {/* Desde */}
-            <div>
-              <label className="block text-xs font-medium text-slate-500 mb-1">
-                Desde
-              </label>
-              <input
-                type="date"
-                value={dateFrom}
-                onChange={(e) => { setDateFrom(e.target.value); applyFilter(); }}
-                className="px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
+            <Input
+              label="Desde"
+              type="date"
+              value={dateFrom}
+              onChange={(e) => { setDateFrom(e.target.value); applyFilter(); }}
+              className="w-auto"
+            />
 
-            {/* Hasta */}
-            <div>
-              <label className="block text-xs font-medium text-slate-500 mb-1">
-                Hasta
-              </label>
-              <input
-                type="date"
-                value={dateTo}
-                onChange={(e) => { setDateTo(e.target.value); applyFilter(); }}
-                className="px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
+            <Input
+              label="Hasta"
+              type="date"
+              value={dateTo}
+              onChange={(e) => { setDateTo(e.target.value); applyFilter(); }}
+              className="w-auto"
+            />
 
             {hasFilters && (
-              <button
-                onClick={clearFilters}
-                className="flex items-center gap-1 text-sm text-slate-500 hover:text-slate-700 px-2 py-2"
-              >
-                <X size={14} />
+              <Button variant="ghost" onClick={clearFilters} icon={<X size={14} />}>
                 Limpiar
-              </button>
+              </Button>
             )}
           </div>
         </div>
       )}
 
       {/* Tabla */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
         <div className={`transition-opacity ${isFetching && !isLoading ? "opacity-60" : ""}`}>
           <table className="w-full text-sm">
             <thead>
@@ -282,20 +268,23 @@ export default function PaymentsPage() {
               Página {page} de {totalPages} · {data.count} registros
             </span>
             <div className="flex gap-2">
-              <button
+              <Button
+                variant="secondary"
+                size="sm"
                 disabled={page === 1}
                 onClick={() => setPage((p) => p - 1)}
-                className="flex items-center gap-1 px-3 py-1.5 text-sm border border-slate-300 rounded-lg disabled:opacity-40 hover:bg-white transition-colors"
+                icon={<ChevronLeft size={14} />}
               >
-                <ChevronLeft size={14} /> Anterior
-              </button>
-              <button
+                Anterior
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
                 disabled={page >= totalPages}
                 onClick={() => setPage((p) => p + 1)}
-                className="flex items-center gap-1 px-3 py-1.5 text-sm border border-slate-300 rounded-lg disabled:opacity-40 hover:bg-white transition-colors"
               >
                 Siguiente <ChevronRight size={14} />
-              </button>
+              </Button>
             </div>
           </div>
         )}

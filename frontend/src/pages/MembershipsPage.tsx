@@ -5,6 +5,8 @@ import { useAuthStore } from "@/store/authStore";
 import { cn } from "@/lib/utils";
 import PlanModal from "@/components/memberships/PlanModal";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import PageHeader from "@/components/ui/PageHeader";
+import Button from "@/components/ui/Button";
 import type { MembershipPlan } from "@/types/membership";
 
 const CURRENCY_SYMBOL: Record<string, string> = { PEN: "S/", USD: "$" };
@@ -40,20 +42,23 @@ export default function MembershipsPage() {
 
   return (
     <div className="max-w-4xl">
-      <div className="flex items-center justify-between mb-5">
-        <h2 className="text-xl font-semibold text-slate-800">Planes de membresía</h2>
-        {isAdmin && (
-          <button
-            onClick={openCreate}
-            className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-3.5 py-2 rounded-lg transition-colors"
-          >
-            <Plus size={16} />
-            Nuevo plan
-          </button>
-        )}
-      </div>
+      <PageHeader
+        eyebrow={
+          <span className="inline-flex items-center gap-1.5">
+            <Dumbbell size={13} className="text-blue-600" /> Membresías
+          </span>
+        }
+        title="Planes de membresía"
+        actions={
+          isAdmin && (
+            <Button onClick={openCreate} icon={<Plus size={16} />}>
+              Nuevo plan
+            </Button>
+          )
+        }
+      />
 
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
         <table className="w-full text-sm">
           <thead>
             <tr className="bg-slate-50 text-slate-500 text-left">
@@ -94,13 +99,9 @@ export default function MembershipsPage() {
                         <p className="text-sm text-slate-500 mt-1 mb-4">
                           Crea tu primer plan para empezar a vender membresías.
                         </p>
-                        <button
-                          onClick={openCreate}
-                          className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-3.5 py-2 rounded-lg transition-colors"
-                        >
-                          <Plus size={16} />
+                        <Button onClick={openCreate} icon={<Plus size={16} />}>
                           Nuevo plan
-                        </button>
+                        </Button>
                       </>
                     )}
                   </div>

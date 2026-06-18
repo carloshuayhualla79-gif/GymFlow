@@ -1,14 +1,29 @@
 import { useEffect } from "react";
 import { X } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+type MaxWidth = "sm" | "md" | "lg";
 
 interface ModalProps {
   open: boolean;
   title: string;
   onClose: () => void;
   children: React.ReactNode;
+  /** Ícono opcional junto al título (p. ej. Upload, Trash2). */
+  icon?: React.ReactNode;
+  /** Ancho máximo del panel. Por defecto "md". */
+  maxWidth?: MaxWidth;
+  /** Zona de acciones al pie (botones). Opcional. */
+  footer?: React.ReactNode;
 }
 
-export default function Modal({ open, title, onClose, children }: ModalProps) {
+const MAX_WIDTH: Record<MaxWidth, string> = {
+  sm: "max-w-sm",
+  md: "max-w-md",
+  lg: "max-w-lg",
+};
+
+export default function Modal({ open, title, onClose, children, icon, maxWidth = "md", footer }: ModalProps) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -22,23 +37,27 @@ export default function Modal({ open, title, onClose, children }: ModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} aria-hidden />
       <div
-        className="absolute inset-0 bg-black/40"
-        onClick={onClose}
-        aria-hidden
-      />
-      <div className="relative w-full max-w-md bg-white rounded-2xl shadow-xl">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200">
-          <h3 className="font-semibold text-slate-800">{title}</h3>
+        role="dialog"
+        aria-modal="true"
+        className={cn("relative w-full bg-white rounded-2xl shadow-warm-lg rise-in", MAX_WIDTH[maxWidth])}
+      >
+        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+          <div className="flex items-center gap-2 min-w-0">
+            {icon}
+            <h3 className="font-display font-semibold text-slate-800 truncate">{title}</h3>
+          </div>
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-600"
+            className="text-slate-400 hover:text-slate-600 transition-colors shrink-0"
             aria-label="Cerrar"
           >
             <X size={20} />
           </button>
         </div>
         <div className="px-5 py-5">{children}</div>
+        {footer && <div className="flex justify-end gap-2 px-5 pb-5">{footer}</div>}
       </div>
     </div>
   );

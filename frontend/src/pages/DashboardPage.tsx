@@ -5,6 +5,46 @@ import ExpiringWidget from "@/components/memberships/ExpiringWidget";
 import AlertsPanel from "@/components/dashboard/AlertsPanel";
 import { useAuthStore } from "@/store/authStore";
 import { useGymContext } from "@/store/gymContext";
+import Card from "@/components/ui/Card";
+
+// ── Hero: banda cálida de bienvenida ──────────────────────────
+// Reutiliza la atmósfera del Login (radiales espresso + grano sutil) para dar
+// un arranque con presencia sin salirse de la paleta Barrio.
+
+const GRAIN =
+  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")";
+
+interface HeroBandProps {
+  eyebrow: string;
+  title: React.ReactNode;
+  subtitle?: React.ReactNode;
+  actions?: React.ReactNode;
+}
+
+function HeroBand({ eyebrow, title, subtitle, actions }: HeroBandProps) {
+  return (
+    <div className="relative overflow-hidden rounded-3xl bg-blue-700 text-blue-50 p-6 sm:p-8 mb-6 shadow-warm-lg rise-in">
+      <div
+        className="absolute inset-0 opacity-90"
+        style={{
+          backgroundImage:
+            "radial-gradient(at 85% 0%, #6f5848 0px, transparent 55%), radial-gradient(at 0% 110%, #241913 0px, transparent 50%)",
+        }}
+      />
+      <div className="absolute inset-0 opacity-[0.07] mix-blend-overlay" style={{ backgroundImage: GRAIN }} />
+      <div className="relative z-10 flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <p className="text-xs font-medium uppercase tracking-[0.18em] text-blue-100/70">{eyebrow}</p>
+          <h2 className="font-display text-3xl sm:text-[2.6rem] leading-tight font-semibold text-white mt-1">
+            {title}
+          </h2>
+          {subtitle && <p className="text-sm text-blue-100/80 mt-2 max-w-md">{subtitle}</p>}
+        </div>
+        {actions && <div className="shrink-0">{actions}</div>}
+      </div>
+    </div>
+  );
+}
 
 // ── KPI card ──────────────────────────────────────────────────
 
@@ -37,24 +77,22 @@ function KpiCard({ label, value, sub, trend, trendLabel, icon, iconBg, accent, i
       : "text-slate-400";
 
   const clickable = !!to && !loading;
-  const go = () => { if (clickable) navigate(to); };
+  const go = () => { if (to) navigate(to); };
 
   return (
-    <div
-      className={`fade-in card-lift group relative overflow-hidden bg-white border border-slate-200 rounded-2xl p-5 ${
-        clickable ? "cursor-pointer hover:border-blue-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60" : ""
-      }`}
+    <Card
+      lift
+      onClick={clickable ? go : undefined}
+      className="fade-in group relative overflow-hidden p-5"
       style={{ animationDelay: `${index * 70}ms` }}
-      onClick={go}
-      role={clickable ? "button" : undefined}
-      tabIndex={clickable ? 0 : undefined}
-      onKeyDown={clickable ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } } : undefined}
     >
       {/* Filo de acento: identifica el KPI sin recargar la tarjeta */}
       <span className={`absolute inset-x-0 top-0 h-1 ${accent} opacity-80`} />
+      {/* Brillo cálido que asoma en la esquina al pasar el mouse */}
+      <span className="pointer-events-none absolute -top-10 -right-10 w-28 h-28 rounded-full bg-blue-100/0 blur-2xl transition-colors duration-300 group-hover:bg-blue-100/60" />
 
-      <div className="flex items-start justify-between">
-        <div className={`p-2.5 rounded-xl ${iconBg} transition-transform duration-300 group-hover:-rotate-6`}>
+      <div className="relative flex items-start justify-between">
+        <div className={`p-3 rounded-2xl ring-1 ring-inset ring-slate-900/5 ${iconBg} transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-105`}>
           {icon}
         </div>
         {trendLabel && trend && (
@@ -65,16 +103,16 @@ function KpiCard({ label, value, sub, trend, trendLabel, icon, iconBg, accent, i
         )}
       </div>
       {loading ? (
-        <div className="mt-4 space-y-2">
-          <div className="h-8 w-24 bg-slate-100 rounded animate-pulse" />
+        <div className="mt-5 space-y-2">
+          <div className="h-9 w-24 bg-slate-100 rounded animate-pulse" />
           <div className="h-4 w-32 bg-slate-100 rounded animate-pulse" />
         </div>
       ) : (
-        <div className="mt-4">
-          <p className="font-display text-[2rem] leading-none font-semibold text-slate-800 tabular-nums">
+        <div className="relative mt-5">
+          <p className="font-display text-[2.4rem] leading-none font-semibold text-slate-800 tabular-nums">
             {value}
           </p>
-          <p className="text-sm text-slate-500 mt-2">{label}</p>
+          <p className="text-sm text-slate-500 mt-2.5">{label}</p>
           {sub && <p className="text-xs text-slate-400 mt-1">{sub}</p>}
         </div>
       )}
@@ -86,11 +124,11 @@ function KpiCard({ label, value, sub, trend, trendLabel, icon, iconBg, accent, i
           className="absolute bottom-4 right-4 text-slate-300 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-hover:text-blue-600 transition-all"
         />
       )}
-    </div>
+    </Card>
   );
 }
 
-// ── Revenue bar chart (pure CSS) ─────────────────────────────
+// ── Revenue area chart (SVG con degradado) ───────────────────
 
 interface RevenueChartProps {
   data: { label: string; amount: string }[];
@@ -100,62 +138,114 @@ interface RevenueChartProps {
 function RevenueChart({ data, loading }: RevenueChartProps) {
   const amounts = data.map((d) => parseFloat(d.amount));
   const max = Math.max(...amounts, 1);
+  const n = data.length;
+  const last = data[n - 1];
+
+  // Puntos en un lienzo 0..100 (x e y). preserveAspectRatio="none" estira el
+  // SVG al contenedor; los trazos usan vector-effect para no deformarse.
+  const pts = data.map((d, i) => {
+    const x = n <= 1 ? 50 : (i / (n - 1)) * 100;
+    const pct = parseFloat(d.amount) / max;
+    const y = 100 - pct * 82 - 9; // 9% de aire arriba; base en y=100
+    return { x, y };
+  });
+  const lineD = pts.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join(" ");
+  const areaD = pts.length
+    ? `${lineD} L ${pts[pts.length - 1].x.toFixed(2)} 100 L ${pts[0].x.toFixed(2)} 100 Z`
+    : "";
 
   return (
     <div className="bg-white border border-slate-200 rounded-2xl p-5">
-      <div className="flex items-end justify-between mb-5">
+      <div className="flex items-start justify-between mb-4">
         <div>
           <h3 className="font-display text-base font-semibold text-slate-800">Ingresos</h3>
-          <p className="text-xs text-slate-400 mt-0.5">Últimos 6 meses</p>
+          <p className="text-xs text-slate-400 mt-0.5">Últimos 6 meses · PEN</p>
         </div>
-        <span className="text-[10px] font-medium uppercase tracking-wider text-slate-400 bg-slate-50 border border-slate-200 rounded-full px-2 py-0.5">
-          PEN
-        </span>
+        {!loading && last && (
+          <div className="text-right">
+            <p className="text-[11px] uppercase tracking-wider text-slate-400 capitalize">{last.label}</p>
+            <p className="font-display text-xl font-semibold text-blue-700 tabular-nums leading-tight">
+              S/ {parseFloat(last.amount).toFixed(0)}
+            </p>
+          </div>
+        )}
       </div>
 
       {loading ? (
-        <div className="flex items-end gap-2.5 h-32">
-          {[55, 40, 70, 50, 85, 60].map((h, i) => (
-            <div
-              key={i}
-              className="flex-1 bg-slate-100 rounded-t-md animate-pulse"
-              style={{ height: `${h}%` }}
-            />
-          ))}
+        <div className="h-40 bg-slate-100 rounded-xl animate-pulse" />
+      ) : n === 0 ? (
+        <div className="h-40 flex items-center justify-center text-sm text-slate-400">
+          Aún no hay ingresos registrados.
         </div>
       ) : (
         <>
-          <div className="flex items-end gap-2.5 h-32 border-b border-slate-100">
-            {data.map((d, i) => {
-              const pct = max > 0 ? (parseFloat(d.amount) / max) * 100 : 0;
-              const isLast = i === data.length - 1;
-              return (
-                <div key={d.label} className="flex-1 flex flex-col items-center gap-1 group h-full justify-end">
-                  <div className="w-full relative flex justify-center">
-                    {/* Tooltip */}
-                    <div className="absolute -top-7 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-xs px-2 py-1 rounded-md opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-10 tabular-nums shadow-warm">
-                      S/ {parseFloat(d.amount).toFixed(0)}
-                    </div>
-                  </div>
-                  <div
-                    className={`w-full rounded-t-md transition-all duration-500 ${
-                      isLast
-                        ? "bg-gradient-to-t from-blue-600 to-blue-400 shadow-[0_4px_14px_-4px_rgba(80,57,43,0.45)]"
-                        : "bg-blue-100 group-hover:bg-blue-200"
-                    }`}
-                    style={{ height: `${Math.max(pct, 2)}%`, transitionTimingFunction: "var(--ease-warm)" }}
-                  />
-                </div>
-              );
-            })}
+          <div className="relative h-40">
+            <svg
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              className="absolute inset-0 w-full h-full overflow-visible"
+            >
+              <defs>
+                <linearGradient id="revFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="var(--color-blue-400)" stopOpacity="0.35" />
+                  <stop offset="100%" stopColor="var(--color-blue-400)" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+
+              {/* Líneas guía horizontales */}
+              {[25, 50, 75].map((gy) => (
+                <line
+                  key={gy}
+                  x1="0"
+                  y1={gy}
+                  x2="100"
+                  y2={gy}
+                  stroke="var(--color-slate-100)"
+                  strokeWidth="1"
+                  vectorEffect="non-scaling-stroke"
+                />
+              ))}
+
+              <path d={areaD} fill="url(#revFill)" />
+              <path
+                d={lineD}
+                fill="none"
+                stroke="var(--color-blue-600)"
+                strokeWidth="2.5"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+                vectorEffect="non-scaling-stroke"
+              />
+
+              {pts.map((p, i) => {
+                const isLast = i === pts.length - 1;
+                return (
+                  <circle
+                    key={i}
+                    cx={p.x}
+                    cy={p.y}
+                    r={isLast ? 3 : 2}
+                    fill={isLast ? "var(--color-blue-600)" : "var(--color-white)"}
+                    stroke="var(--color-blue-600)"
+                    strokeWidth={isLast ? 3 : 2}
+                    vectorEffect="non-scaling-stroke"
+                  >
+                    <title>
+                      {data[i].label}: S/ {parseFloat(data[i].amount).toFixed(0)}
+                    </title>
+                  </circle>
+                );
+              })}
+            </svg>
           </div>
-          <div className="flex gap-2.5 mt-2">
+
+          <div className="flex mt-3">
             {data.map((d, i) => {
-              const isLast = i === data.length - 1;
+              const isLast = i === n - 1;
               return (
                 <div
                   key={d.label}
-                  className={`flex-1 text-center text-xs ${isLast ? "text-blue-700 font-semibold" : "text-slate-400"}`}
+                  className={`flex-1 text-center text-xs capitalize ${isLast ? "text-blue-700 font-semibold" : "text-slate-400"}`}
                 >
                   {d.label}
                 </div>
@@ -198,7 +288,9 @@ export default function DashboardPage() {
 function GymDashboard() {
   const { data, isLoading } = useDashboardStats();
   const user = useAuthStore((s) => s.user);
+  const activeGym = useGymContext((s) => s.activeGym);
   const firstName = user?.full_name?.split(" ")[0] ?? "";
+  const gymName = activeGym?.name ?? user?.gym_name;
 
   const revTrend = data ? pctChange(data.revenue_this_month, data.revenue_last_month) : null;
 
@@ -207,28 +299,29 @@ function GymDashboard() {
   const monthStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
   const monthEnd = now.toISOString().slice(0, 10);
 
+  const fechaHoy = new Date().toLocaleDateString("es-PE", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+
   return (
     <div>
-      {/* Saludo */}
-      <div className="mb-6">
-        <p className="text-xs font-medium uppercase tracking-[0.14em] text-slate-400">
-          {new Date().toLocaleDateString("es-PE", {
-            weekday: "long",
-            day: "numeric",
-            month: "long",
-            year: "numeric",
-          })}
-        </p>
-        <h2 className="font-display text-3xl font-semibold text-slate-800 mt-1">
-          {firstName ? (
+      {/* Hero de bienvenida */}
+      <HeroBand
+        eyebrow={fechaHoy}
+        title={
+          firstName ? (
             <>
-              Hola, <span className="text-blue-700">{firstName}</span>
+              Hola, <span className="italic font-normal text-blue-100">{firstName}</span>
             </>
           ) : (
             "Dashboard"
-          )}
-        </h2>
-      </div>
+          )
+        }
+        subtitle={gymName ? `Esto es lo que pasa hoy en ${gymName}.` : "Resumen operativo de tu gimnasio."}
+      />
 
       {/* KPI grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
@@ -302,17 +395,11 @@ function PlatformDashboard() {
 
   return (
     <div>
-      <div className="mb-6">
-        <p className="text-xs font-medium uppercase tracking-[0.14em] text-slate-400">
-          Resumen general
-        </p>
-        <h2 className="font-display text-3xl font-semibold text-slate-800 mt-1">
-          Vista de plataforma
-        </h2>
-        <p className="text-sm text-slate-500 mt-1">
-          Todos los gimnasios registrados, de un vistazo.
-        </p>
-      </div>
+      <HeroBand
+        eyebrow="Resumen general"
+        title="Vista de plataforma"
+        subtitle="Todos los gimnasios registrados, de un vistazo."
+      />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
         <KpiCard

@@ -4,6 +4,7 @@ import { CalendarClock, CheckCircle2, CreditCard, ChevronRight } from "lucide-re
 import { useExpiringMemberships } from "@/api/plans";
 import { useAuthStore } from "@/store/authStore";
 import AssignMembershipModal from "@/components/memberships/AssignMembershipModal";
+import PageHeader from "@/components/ui/PageHeader";
 import type { ExpiringMembership } from "@/types/membership";
 
 function dayBadge(days: number): { text: string; cls: string } {
@@ -28,31 +29,37 @@ export default function ExpiringMembershipsPage() {
 
   return (
     <div className="max-w-4xl">
-      <div className="flex items-center gap-2 mb-1">
-        <CalendarClock size={22} className="text-amber-500" />
-        <h2 className="text-xl font-semibold text-slate-800">Membresías por vencer</h2>
-        {data && data.length > 0 && (
-          <span className="ml-1 text-xs font-medium bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">
-            {data.length}
+      <PageHeader
+        eyebrow={
+          <span className="inline-flex items-center gap-1.5">
+            <CalendarClock size={13} className="text-amber-500" /> Alertas
           </span>
-        )}
-      </div>
-      <p className="text-sm text-slate-500 mb-5">
-        Personas cuya membresía vence en los próximos 7 días. Registra su pago para renovar.
-      </p>
+        }
+        title={
+          <span className="inline-flex items-center gap-2">
+            Membresías por vencer
+            {data && data.length > 0 && (
+              <span className="text-xs font-medium bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full tabular-nums align-middle">
+                {data.length}
+              </span>
+            )}
+          </span>
+        }
+        subtitle="Personas cuya membresía vence en los próximos 7 días. Registra su pago para renovar."
+      />
 
       {isLoading ? (
-        <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-2">
+        <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-2">
           {Array.from({ length: 5 }).map((_, i) => (
             <div key={i} className="h-12 bg-slate-100 rounded-lg animate-pulse" />
           ))}
         </div>
       ) : isError ? (
-        <div className="bg-white border border-slate-200 rounded-xl p-10 text-center text-red-600">
+        <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center text-red-600">
           No se pudo cargar la lista.
         </div>
       ) : !data || data.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-xl p-12 flex flex-col items-center text-center">
+        <div className="bg-white border border-slate-200 rounded-2xl p-12 flex flex-col items-center text-center">
           <CheckCircle2 size={32} className="text-emerald-500 mb-2" />
           <p className="text-slate-700 font-medium">Todo al día ✓</p>
           <p className="text-sm text-slate-400 mt-1">
@@ -60,7 +67,7 @@ export default function ExpiringMembershipsPage() {
           </p>
         </div>
       ) : (
-        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
           <ul className="divide-y divide-slate-100">
             {data.map((m) => {
               const badge = dayBadge(m.days_remaining);

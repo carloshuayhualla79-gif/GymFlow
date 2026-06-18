@@ -48,7 +48,7 @@ export default function AlertsPanel() {
     a.type === "expiring_urgent" || a.type === "expiring_soon";
 
   return (
-    <div className="bg-white border border-slate-200 rounded-xl p-5">
+    <div className="bg-white border border-slate-200 rounded-2xl p-5">
       <div className="flex items-center gap-2 mb-4">
         <Bell size={18} className="text-blue-600" />
         <h3 className="text-sm font-semibold text-slate-700">Alertas</h3>

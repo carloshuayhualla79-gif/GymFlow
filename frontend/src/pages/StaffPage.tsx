@@ -19,6 +19,8 @@ import { useAuthStore } from "@/store/authStore";
 import StaffModal from "@/components/staff/StaffModal";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { toast } from "@/store/toastStore";
+import PageHeader from "@/components/ui/PageHeader";
+import Button from "@/components/ui/Button";
 
 const ROLE_BADGE: Record<StaffRole, { label: string; cls: string; icon: React.ReactNode }> = {
   superadmin: {
@@ -77,38 +79,34 @@ export default function StaffPage() {
   return (
     <div className="max-w-4xl">
       {/* Cabecera */}
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-2">
-          <Users size={22} className="text-blue-600" />
-          <h2 className="text-xl font-semibold text-slate-800">Staff</h2>
-          {staff && (
-            <span className="text-sm text-slate-400 ml-1">
-              ({staff.length} {staff.length === 1 ? "usuario" : "usuarios"})
-            </span>
-          )}
-        </div>
-        <button
-          onClick={openCreate}
-          className="flex items-center gap-1.5 text-sm bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2 rounded-lg transition-colors"
-        >
-          <UserPlus size={16} />
-          Nuevo usuario
-        </button>
-      </div>
+      <PageHeader
+        eyebrow={
+          <span className="inline-flex items-center gap-1.5">
+            <Users size={13} className="text-blue-600" /> Equipo
+          </span>
+        }
+        title="Staff"
+        subtitle={staff ? `${staff.length} ${staff.length === 1 ? "usuario" : "usuarios"}` : undefined}
+        actions={
+          <Button onClick={openCreate} icon={<UserPlus size={16} />}>
+            Nuevo usuario
+          </Button>
+        }
+      />
 
       {/* Lista */}
       {isLoading ? (
         <div className="space-y-3">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-20 bg-white border border-slate-200 rounded-xl animate-pulse" />
+            <div key={i} className="h-20 bg-white border border-slate-200 rounded-2xl animate-pulse" />
           ))}
         </div>
       ) : isError ? (
-        <div className="bg-white border border-slate-200 rounded-xl p-10 text-center text-slate-500">
+        <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center text-slate-500">
           No se pudo cargar el equipo.
         </div>
       ) : !staff || staff.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-xl p-12 text-center">
+        <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center">
           <Users size={32} className="mx-auto text-slate-300 mb-2" />
           <p className="text-slate-600 font-medium">Aún no hay usuarios</p>
           <p className="text-slate-400 text-sm mt-1">Crea tu primer entrenador o administrador.</p>
@@ -121,7 +119,7 @@ export default function StaffPage() {
             return (
               <div
                 key={s.id}
-                className="flex items-center gap-4 bg-white border border-slate-200 rounded-xl p-4"
+                className="flex items-center gap-4 bg-white border border-slate-200 rounded-2xl p-4"
               >
                 <div className="w-11 h-11 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-sm font-semibold shrink-0">
                   {initials(s)}

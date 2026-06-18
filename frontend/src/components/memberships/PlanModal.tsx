@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
-import { Loader2, AlertCircle } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import Modal from "@/components/ui/Modal";
+import Button from "@/components/ui/Button";
 import { useCreatePlan, useUpdatePlan } from "@/api/plans";
 import { parseApiError } from "@/lib/apiErrors";
 import type { MembershipPlan, PlanFormData } from "@/types/membership";
@@ -154,21 +155,12 @@ export default function PlanModal({ open, onClose, plan }: Props) {
         )}
 
         <div className="flex justify-end gap-3 pt-1">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
-          >
+          <Button type="button" variant="ghost" onClick={onClose}>
             Cancelar
-          </button>
-          <button
-            type="submit"
-            disabled={mutation.isPending}
-            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
-          >
-            {mutation.isPending && <Loader2 className="animate-spin" size={16} />}
+          </Button>
+          <Button type="submit" loading={mutation.isPending}>
             {isEdit ? "Guardar" : "Crear"}
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>
@@ -177,9 +169,11 @@ export default function PlanModal({ open, onClose, plan }: Props) {
 
 function inputCls(hasError: boolean): string {
   return [
-    "w-full px-3 py-2 border rounded-lg text-sm bg-white",
-    "focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent",
-    hasError ? "border-red-400" : "border-slate-300",
+    "w-full px-4 py-2.5 border rounded-xl text-sm bg-white text-slate-800 placeholder:text-slate-400",
+    "focus:outline-none focus:ring-2 transition-shadow",
+    hasError
+      ? "border-red-400 focus:ring-red-400/60 focus:border-red-400"
+      : "border-slate-300 focus:ring-blue-500/60 focus:border-blue-400",
   ].join(" ");
 }
 

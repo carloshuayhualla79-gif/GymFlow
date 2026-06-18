@@ -1,5 +1,5 @@
-import { Loader2 } from "lucide-react";
 import Modal from "@/components/ui/Modal";
+import Button from "@/components/ui/Button";
 
 interface Props {
   open: boolean;
@@ -23,29 +23,25 @@ export default function ConfirmDialog({
   onClose,
 }: Props) {
   return (
-    <Modal open={open} onClose={onClose} title={title}>
-      <p className="text-sm text-slate-600 mb-5">{message}</p>
-      <div className="flex justify-end gap-3">
-        <button
-          onClick={onClose}
-          className="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
-        >
-          Cancelar
-        </button>
-        <button
-          onClick={onConfirm}
-          disabled={loading}
-          className={[
-            "flex items-center gap-2 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors disabled:opacity-60",
-            danger
-              ? "bg-red-600 hover:bg-red-700"
-              : "bg-blue-600 hover:bg-blue-700",
-          ].join(" ")}
-        >
-          {loading && <Loader2 className="animate-spin" size={16} />}
-          {confirmLabel}
-        </button>
-      </div>
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={title}
+      maxWidth="sm"
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>Cancelar</Button>
+          <Button
+            onClick={onConfirm}
+            loading={loading}
+            className={danger ? "bg-red-600 hover:bg-red-700 border-0 text-white shadow-none" : undefined}
+          >
+            {confirmLabel}
+          </Button>
+        </>
+      }
+    >
+      <p className="text-sm text-slate-600">{message}</p>
     </Modal>
   );
 }

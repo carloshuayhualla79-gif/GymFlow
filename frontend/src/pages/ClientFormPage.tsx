@@ -9,6 +9,8 @@ import {
 } from "@/api/clients";
 import { parseApiError } from "@/lib/apiErrors";
 import AssignMembershipModal from "@/components/memberships/AssignMembershipModal";
+import PageHeader from "@/components/ui/PageHeader";
+import Button from "@/components/ui/Button";
 
 const CLIENT_FIELDS = [
   "first_name", "last_name", "document_type", "document_number",
@@ -134,19 +136,20 @@ export default function ClientFormPage() {
     <div className="max-w-2xl">
       <button
         onClick={() => navigate(-1)}
-        className="flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-700 mb-4"
+        className="flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-700 mb-4 cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 rounded"
       >
         <ArrowLeft size={16} />
         Volver
       </button>
 
-      <h2 className="text-xl font-semibold text-slate-800 mb-6">
-        {isEdit ? "Editar cliente" : "Nuevo cliente"}
-      </h2>
+      <PageHeader
+        eyebrow="Cliente"
+        title={isEdit ? "Editar cliente" : "Nuevo cliente"}
+      />
 
       <form
         onSubmit={handleSubmit}
-        className="bg-white border border-slate-200 rounded-xl p-6 space-y-5"
+        className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5"
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Field label="Nombre" error={errors.first_name} required>
@@ -262,21 +265,12 @@ export default function ClientFormPage() {
         )}
 
         <div className="flex justify-end gap-3 pt-2">
-          <button
-            type="button"
-            onClick={() => navigate(-1)}
-            className="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
-          >
+          <Button type="button" variant="ghost" onClick={() => navigate(-1)}>
             Cancelar
-          </button>
-          <button
-            type="submit"
-            disabled={mutation.isPending}
-            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
-          >
-            {mutation.isPending && <Loader2 className="animate-spin" size={16} />}
+          </Button>
+          <Button type="submit" loading={mutation.isPending}>
             {isEdit ? "Guardar cambios" : "Crear cliente"}
-          </button>
+          </Button>
         </div>
       </form>
 
@@ -300,9 +294,11 @@ export default function ClientFormPage() {
 
 function inputCls(hasError: boolean): string {
   return [
-    "w-full px-3 py-2 border rounded-lg text-sm bg-white",
-    "focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent",
-    hasError ? "border-red-400" : "border-slate-300",
+    "w-full px-4 py-2.5 border rounded-xl text-sm bg-white text-slate-800 placeholder:text-slate-400",
+    "focus:outline-none focus:ring-2 transition-shadow",
+    hasError
+      ? "border-red-400 focus:ring-red-400/60 focus:border-red-400"
+      : "border-slate-300 focus:ring-blue-500/60 focus:border-blue-400",
   ].join(" ");
 }
 

@@ -5,6 +5,7 @@ import { toast } from "@/store/toastStore";
 import PageHeader from "@/components/ui/PageHeader";
 import Button from "@/components/ui/Button";
 import { parseApiError } from "@/lib/apiErrors";
+import { openCulqiCheckout } from "@/lib/culqi";
 
 const CURRENCY_SYMBOL: Record<string, string> = { PEN: "S/", USD: "$" };
 
@@ -38,9 +39,16 @@ export default function SubscriptionPage({ blocked = false }: { blocked?: boolea
 
   const handleActivate = async () => {
     try {
-      // TODO: integrar Culqi.js cuando haya clave pública real para tokenizar la
-      // tarjeta y enviar el token verdadero. En modo prueba el backend lo ignora.
-      const token = culqiPublicKey ? "" : "tkn_demo";
+      let token = "tkn_demo"; // modo prueba: el backend lo ignora y simula
+      if (culqiPublicKey && sub?.plan) {
+        // Con clave real: Culqi.js abre el formulario y tokeniza la tarjeta.
+        token = await openCulqiCheckout({
+          publicKey: culqiPublicKey,
+          amountCents: Math.round(parseFloat(sub.plan.price) * 100),
+          currency: sub.plan.currency,
+          title: `GymFlow — ${sub.plan.name}`,
+        });
+      }
       const result = await checkout.mutateAsync(token);
       toast.success(
         result.test_mode
@@ -48,7 +56,9 @@ export default function SubscriptionPage({ blocked = false }: { blocked?: boolea
           : "¡Suscripción activada! Gracias."
       );
     } catch (err) {
-      toast.error(parseApiError(err).general || "No se pudo procesar el pago.");
+      // Culqi devuelve Error con mensaje; el backend, un error de API.
+      const msg = err instanceof Error ? err.message : parseApiError(err).general;
+      toast.error(msg || "No se pudo procesar el pago.");
     }
   };
 

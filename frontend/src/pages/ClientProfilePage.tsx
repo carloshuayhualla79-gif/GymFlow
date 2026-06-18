@@ -3,7 +3,6 @@ import { useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
   Pencil,
-  CreditCard,
   Dumbbell,
   CheckSquare,
   Loader2,
@@ -48,9 +47,7 @@ export default function ClientProfilePage() {
   const gymName = useAuthStore((s) => s.user?.gym_name);
   const isAdmin = role === "admin" || role === "superadmin";
 
-  const [assignOpen, setAssignOpen] = useState(false);
-  const [paymentOpen, setPaymentOpen] = useState(false);
-  const [renewOpen, setRenewOpen] = useState(false);
+  const [membershipOpen, setMembershipOpen] = useState(false);
 
   const { data: client, isLoading, isError } = useClient(id);
   const { data: attendances } = useClientAttendances(id, 5);
@@ -81,6 +78,10 @@ export default function ClientProfilePage() {
   const m = client.active_membership;
   const hasActiveMembership =
     m !== null && m.status === "active" && m.days_remaining >= 0;
+  // Un solo flujo: registrar el pago de un plan crea/renueva la membresía.
+  // Si el cliente ya tuvo un plan, lo preseleccionamos (renovación).
+  const canRenew = !!m?.plan_id;
+  const membershipActionLabel = canRenew ? "Renovar membresía" : "Registrar membresía";
 
   return (
     <div className="max-w-4xl">
@@ -119,25 +120,11 @@ export default function ClientProfilePage() {
 
       {/* Acciones rápidas (según permisos) */}
       <div className="flex flex-wrap gap-2 mb-6">
-        {isAdmin && m?.plan_id && (
-          <ActionButton
-            icon={<RefreshCw size={16} />}
-            label="Renovar membresía"
-            onClick={() => setRenewOpen(true)}
-          />
-        )}
         {isAdmin && (
           <ActionButton
-            icon={<Dumbbell size={16} />}
-            label="Asignar membresía"
-            onClick={() => setAssignOpen(true)}
-          />
-        )}
-        {isAdmin && (
-          <ActionButton
-            icon={<CreditCard size={16} />}
-            label="Registrar pago"
-            onClick={() => setPaymentOpen(true)}
+            icon={canRenew ? <RefreshCw size={16} /> : <Dumbbell size={16} />}
+            label={membershipActionLabel}
+            onClick={() => setMembershipOpen(true)}
           />
         )}
         <ActionButton
@@ -198,10 +185,10 @@ export default function ClientProfilePage() {
                 </div>
                 {isAdmin && (
                   <button
-                    onClick={() => setAssignOpen(true)}
+                    onClick={() => setMembershipOpen(true)}
                     className="text-sm bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 rounded-lg whitespace-nowrap transition-colors"
                   >
-                    Asignar
+                    {canRenew ? "Renovar" : "Asignar"}
                   </button>
                 )}
               </div>
@@ -286,31 +273,17 @@ export default function ClientProfilePage() {
       </div>
 
       {client && (
-        <>
-          <AssignMembershipModal
-            open={assignOpen}
-            onClose={() => setAssignOpen(false)}
-            clientId={client.id}
-            hasActiveMembership={hasActiveMembership}
-            mode="assign"
-          />
-          <AssignMembershipModal
-            open={paymentOpen}
-            onClose={() => setPaymentOpen(false)}
-            clientId={client.id}
-            hasActiveMembership={hasActiveMembership}
-            mode="payment"
-          />
-          {/* Renovar = registrar pago con el plan anterior ya seleccionado. */}
-          <AssignMembershipModal
-            open={renewOpen}
-            onClose={() => setRenewOpen(false)}
-            clientId={client.id}
-            hasActiveMembership={hasActiveMembership}
-            mode="payment"
-            defaultPlanId={m?.plan_id ?? undefined}
-          />
-        </>
+        // Flujo único: registra el pago de un plan y, con ello, crea o renueva
+        // la membresía. Si ya tuvo un plan, llega preseleccionado (renovación).
+        <AssignMembershipModal
+          open={membershipOpen}
+          onClose={() => setMembershipOpen(false)}
+          clientId={client.id}
+          hasActiveMembership={hasActiveMembership}
+          mode="payment"
+          defaultPlanId={m?.plan_id ?? undefined}
+          title={membershipActionLabel}
+        />
       )}
     </div>
   );

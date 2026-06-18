@@ -15,6 +15,8 @@ interface Props {
   hasActiveMembership: boolean;
   mode?: Mode;
   defaultPlanId?: string;
+  /** Sobrescribe el título del modal (p. ej. "Renovar membresía"). */
+  title?: string;
 }
 
 const CURRENCY_SYMBOL: Record<string, string> = { PEN: "S/", USD: "$" };
@@ -53,6 +55,7 @@ export default function AssignMembershipModal({
   hasActiveMembership,
   mode = "assign",
   defaultPlanId,
+  title,
 }: Props) {
   const { data: plans, isLoading: loadingPlans } = useActivePlans();
   const createPayment = useCreatePayment();
@@ -136,7 +139,7 @@ export default function AssignMembershipModal({
     : "";
 
   return (
-    <Modal open={open} onClose={onClose} title={copy.title}>
+    <Modal open={open} onClose={onClose} title={title ?? copy.title}>
       <form onSubmit={handleSubmit} className="space-y-4">
         {hasActiveMembership && (
           <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-lg p-3">

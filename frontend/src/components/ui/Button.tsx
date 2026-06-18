@@ -15,19 +15,20 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANTS: Record<Variant, string> = {
-  // Café/espresso de la paleta Barrio con sombra cálida (igual que el Login).
+  // Firma editorial "Tinta & Papel": acción primaria en negro tinta.
   primary:
-    "bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white shadow-[0_8px_20px_-8px_rgba(47,33,24,0.6)] hover:shadow-[0_10px_24px_-8px_rgba(47,33,24,0.75)]",
+    "bg-slate-900 hover:bg-slate-800 active:bg-black text-white",
+  // Secundario: papel con borde fino que se afirma al hover.
   secondary:
-    "bg-white border border-slate-300 hover:border-slate-400 text-slate-700 hover:bg-slate-50",
+    "bg-white border border-slate-300 hover:border-slate-500 text-slate-800",
   danger:
-    "bg-white border border-red-200 hover:border-red-400 text-red-600 hover:bg-red-50",
-  ghost: "text-slate-600 hover:text-slate-800 hover:bg-slate-100",
+    "bg-white border border-red-200 hover:border-red-500 text-red-700 hover:bg-red-50",
+  ghost: "text-slate-600 hover:text-slate-900 hover:bg-slate-100",
 };
 
 const SIZES: Record<Size, string> = {
   sm: "px-3 py-1.5 text-sm gap-1.5",
-  md: "px-3.5 py-2 text-sm gap-1.5",
+  md: "px-4 py-2 text-sm gap-2",
 };
 
 const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(

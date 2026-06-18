@@ -1,122 +1,128 @@
 @import "tailwindcss";
 
 /*
-  Sistema visual "Barrio" — calidez peruana, profesional y cercana.
-  Redefinimos los tokens de color de Tailwind (slate→tierra, blue→terracota,
-  white→blanco cálido, emerald→oliva, red→ladrillo) para que TODA la app
-  adopte la paleta sin reescribir cada componente. Tipografía: Fraunces
-  (títulos, serif suave con carácter) + Hanken Grotesk (cuerpo, sans cálido).
+  Sistema visual "Tinta & Papel" — editorial, alto contraste, hecho con criterio.
+  Principios:
+   · Lienzo de papel cálido, liso (sin texturas ni degradados decorativos).
+   · Tinta casi negra para texto y acciones primarias (botones negros).
+   · UN acento terracota, usado con moderación (enlaces, estado activo, datos clave).
+   · Superficies planas con borde fino (hairline). Sombras casi inexistentes.
+   · Radios contenidos: se siente "diseñado", no "burbuja".
+   · Tipografía protagonista: Fraunces (display, editorial) + Hanken Grotesk (texto).
+  Reasignamos los tokens semánticos de Tailwind para que TODA la app adopte el
+  sistema sin reescribir cada componente:
+   slate → neutros cálidos (papel→tinta) · blue → terracota (acento) ·
+   white → papel claro de superficie · emerald/green → oliva · red → ladrillo ·
+   amber → ocre · violet/purple/teal/sky → tonos cálidos para métodos de pago.
 */
 @theme {
   --font-sans: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Fraunces", ui-serif, Georgia, serif;
 
-  /* Blanco cálido: tiñe todas las superficies (cards, modales) */
-  --color-white: #fffcf8;
+  /* Radios editoriales (más contenidos que los defaults de Tailwind) */
+  --radius-md: 0.3125rem; /* 5px  */
+  --radius-lg: 0.4375rem; /* 7px  */
+  --radius-xl: 0.5625rem; /* 9px  */
+  --radius-2xl: 0.75rem;  /* 12px */
+  --radius-3xl: 1rem;     /* 16px */
 
-  /* Neutral → tierra / arcilla (reemplaza slate) */
-  --color-slate-50: #faf6f0;
-  --color-slate-100: #f2eae0;
-  --color-slate-200: #e6d9cb;
-  --color-slate-300: #d4c4b2;
-  --color-slate-400: #a8917a;
-  --color-slate-500: #7c6450;
-  --color-slate-600: #5f4a39;
-  --color-slate-700: #473628;
-  --color-slate-800: #33271c;
-  --color-slate-900: #241b12;
+  /* Papel de superficie (cards, modales, inputs): apenas más claro que el lienzo */
+  --color-white: #fdfbf6;
 
-  /* Primario → espresso / café (reemplaza blue). Neutro-cálido, sin naranja:
-     botones, nav activo, enlaces y acentos toman este tono. */
-  --color-blue-50: #f4efe9;
-  --color-blue-100: #e8ddd2;
-  --color-blue-200: #d5c5b5;
-  --color-blue-300: #b8a591;
-  --color-blue-400: #927a66;
-  --color-blue-500: #6f5848;
-  --color-blue-600: #50392b;
-  --color-blue-700: #3e2c20;
-  --color-blue-800: #2f2118;
-  --color-blue-900: #241913;
+  /* Neutros cálidos: de papel (50) a tinta casi negra (900) */
+  --color-slate-50: #f3ece1;
+  --color-slate-100: #e9e0d2;
+  --color-slate-200: #ddd2c1;
+  --color-slate-300: #c5b9a6;
+  --color-slate-400: #9b8f7e;
+  --color-slate-500: #74695c;
+  --color-slate-600: #564d43;
+  --color-slate-700: #392f27; /* texto cuerpo fuerte */
+  --color-slate-800: #221d17; /* títulos */
+  --color-slate-900: #16110d; /* TINTA: sidebar, botones primarios */
+
+  /* Acento → terracota apagada / terrosa (reemplaza blue). Desaturada para un
+     aire editorial y maduro. Enlaces, estado activo, datos clave, marca. */
+  --color-blue-50: #f6ece6;
+  --color-blue-100: #eeddd3;
+  --color-blue-200: #e0c3b3;
+  --color-blue-300: #cda58e;
+  --color-blue-400: #bd7d62;
+  --color-blue-500: #b25a40;
+  --color-blue-600: #9a4732; /* acento fuerte (enlaces) */
+  --color-blue-700: #7d3a2a;
+  --color-blue-800: #5e2d21;
+  --color-blue-900: #432017;
 
   /* Éxito / activo → verde oliva cálido (reemplaza emerald) */
-  --color-emerald-50: #eef2e4;
-  --color-emerald-100: #dfe9c9;
-  --color-emerald-200: #c7d9a3;
-  --color-emerald-500: #6f9442;
-  --color-emerald-600: #5c7c36;
-  --color-emerald-700: #49642c;
-  --color-emerald-800: #3a5024;
+  --color-emerald-50: #edf1e3;
+  --color-emerald-100: #dde6c7;
+  --color-emerald-200: #c4d49f;
+  --color-emerald-500: #647e36;
+  --color-emerald-600: #51682c;
+  --color-emerald-700: #405122;
+  --color-emerald-800: #33401d;
 
-  /* Peligro → ladrillo cálido (reemplaza red, distinto del terracota) */
-  --color-red-50: #fceae5;
-  --color-red-100: #f9d5cc;
-  --color-red-500: #df4632;
-  --color-red-600: #c8341f;
-  --color-red-700: #a52819;
+  /* Peligro → ladrillo cálido (reemplaza red) */
+  --color-red-50: #fbe9e3;
+  --color-red-100: #f6d3c8;
+  --color-red-500: #c83f29;
+  --color-red-600: #ad3320;
+  --color-red-700: #8c2719;
 
-  /* ── Acentos secundarios, retemplados a tonos cálidos ──────────────
-     Estos colores aparecían "crudos" de Tailwind (el morado/ámbar genérico
-     de IA). Los redefinimos para que se integren en la paleta Barrio sin
-     tocar cada componente. */
+  /* Aviso / por vencer → ocre cálido (reemplaza amber) */
+  --color-amber-50: #faf0d8;
+  --color-amber-100: #f3e0b3;
+  --color-amber-200: #e8c87f;
+  --color-amber-300: #dbac4f;
+  --color-amber-400: #cd9228;
+  --color-amber-500: #b87c17;
+  --color-amber-600: #996311;
+  --color-amber-700: #7a4f11;
+  --color-amber-800: #614013;
 
-  /* Aviso / por vencer → miel-mostaza (reemplaza amber) */
-  --color-amber-50: #fbf3df;
-  --color-amber-100: #f7e7bf;
-  --color-amber-200: #efd28d;
-  --color-amber-300: #e6ba5c;
-  --color-amber-400: #d9a032;
-  --color-amber-500: #c5871a;
-  --color-amber-600: #a66f12;
-  --color-amber-700: #855811;
-  --color-amber-800: #6a4612;
+  /* Éxito → mismo oliva que emerald (reemplaza green) */
+  --color-green-50: #edf1e3;
+  --color-green-100: #dde6c7;
+  --color-green-200: #c4d49f;
+  --color-green-500: #647e36;
+  --color-green-600: #51682c;
+  --color-green-700: #405122;
+  --color-green-800: #33401d;
 
-  /* Éxito → mismo verde oliva que emerald (reemplaza green) */
-  --color-green-50: #eef2e4;
-  --color-green-100: #dfe9c9;
-  --color-green-200: #c7d9a3;
-  --color-green-500: #6f9442;
-  --color-green-600: #5c7c36;
-  --color-green-700: #49642c;
-  --color-green-800: #3a5024;
+  /* Métodos de pago: tonos cálidos y apagados, coherentes con el papel */
+  --color-violet-50: #f3ebef;
+  --color-violet-100: #e7d5e0;
+  --color-violet-200: #d3b2c7;
+  --color-violet-500: #93567b;
+  --color-violet-600: #7c4467;
+  --color-violet-700: #663653;
 
-  /* Transferencia / dato monetario → ciruela cálida (reemplaza violet) */
-  --color-violet-50: #f4ecf1;
-  --color-violet-100: #e9d7e2;
-  --color-violet-200: #d6b4ca;
-  --color-violet-500: #9c5781;
-  --color-violet-600: #844468;
-  --color-violet-700: #6c3654;
+  --color-purple-50: #f6e8ef;
+  --color-purple-100: #efd2e1;
+  --color-purple-200: #dfacc9;
+  --color-purple-500: #a3437b;
+  --color-purple-600: #8b3367;
+  --color-purple-700: #722c57;
 
-  /* Yape / superadmin → berry vinoso (reemplaza purple) */
-  --color-purple-50: #f7e9f0;
-  --color-purple-100: #f0d4e3;
-  --color-purple-200: #e0aecb;
-  --color-purple-500: #ab437f;
-  --color-purple-600: #93336a;
-  --color-purple-700: #7a2c59;
+  --color-teal-50: #e2efeb;
+  --color-teal-100: #cee6df;
+  --color-teal-200: #a4d1c5;
+  --color-teal-500: #2c8170;
+  --color-teal-600: #246a5c;
+  --color-teal-700: #1e584d;
 
-  /* Plin → pino teal apagado (reemplaza teal) */
-  --color-teal-50: #e3f0ec;
-  --color-teal-100: #cfe7e0;
-  --color-teal-200: #a6d2c6;
-  --color-teal-500: #2f8472;
-  --color-teal-600: #266d5e;
-  --color-teal-700: #205a4e;
+  --color-sky-50: #e7eef3;
+  --color-sky-100: #d6e2ec;
+  --color-sky-200: #b5cadc;
+  --color-sky-500: #466d8d;
+  --color-sky-600: #3a5b76;
+  --color-sky-700: #314c62;
 
-  /* Congelada → denim apagado (reemplaza sky) */
-  --color-sky-50: #e8eef4;
-  --color-sky-100: #d8e3ee;
-  --color-sky-200: #b7cbdd;
-  --color-sky-500: #4a708f;
-  --color-sky-600: #3d5e79;
-  --color-sky-700: #344e64;
+  /* Sombras: prácticamente planas. Solo el modal tiene presencia real. */
+  --shadow-warm: 0 1px 2px rgba(22, 17, 13, 0.05);
+  --shadow-warm-lg: 0 24px 60px -24px rgba(22, 17, 13, 0.35);
 
-  /* Sombra cálida (tinte marrón en vez de negro puro) */
-  --shadow-warm: 0 4px 24px -6px rgba(94, 60, 40, 0.18);
-  --shadow-warm-lg: 0 18px 50px -12px rgba(94, 60, 40, 0.28);
-
-  /* Curva de easing propia para microinteracciones con intención */
   --ease-warm: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -131,26 +137,25 @@ html {
 body {
   margin: 0;
   font-family: var(--font-sans);
-  /* Fondo crema con una textura cálida muy sutil */
-  background-color: #f6efe5;
-  background-image:
-    radial-gradient(at 100% 0%, rgba(80, 57, 43, 0.05) 0px, transparent 50%),
-    radial-gradient(at 0% 100%, rgba(111, 148, 66, 0.04) 0px, transparent 50%);
+  /* Lienzo de papel liso, sin degradados decorativos */
+  background-color: #f0e9dc;
   color: var(--color-slate-700);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Títulos de página y marca en la fuente display (serif cálido) */
+/* Títulos en display (serif editorial): firmes y con tracking ajustado */
 h1,
-h2 {
+h2,
+h3 {
   font-family: var(--font-display);
-  letter-spacing: -0.01em;
+  font-optical-sizing: auto;
+  letter-spacing: -0.02em;
 }
 
-/* Utilidad para aplicar la display font puntualmente */
 .font-display {
   font-family: var(--font-display);
+  font-optical-sizing: auto;
 }
 
 ::selection {
@@ -158,7 +163,7 @@ h2 {
   color: var(--color-blue-900);
 }
 
-/* Scrollbar cálida y delgada */
+/* Scrollbar delgada */
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
@@ -177,11 +182,11 @@ h2 {
   background-clip: content-box;
 }
 
-/* Foco visible y cálido (accesibilidad) sin ensuciar el clic con mouse */
+/* Foco visible (accesibilidad): trazo terracota nítido */
 :focus-visible {
-  outline: 2px solid var(--color-blue-500);
+  outline: 2px solid var(--color-blue-600);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: 3px;
 }
 
 /* Cifras alineadas: evita el "baile" de dígitos en montos y KPIs */
@@ -190,24 +195,21 @@ h2 {
   font-feature-settings: "tnum";
 }
 
-/* Utilidad: tarjeta con elevación cálida que reacciona al hover */
+/* Interacción plana: la tarjeta no "flota", solo afirma su borde al hover */
 .card-lift {
   transition:
-    transform 0.25s var(--ease-warm),
-    box-shadow 0.25s var(--ease-warm),
-    border-color 0.25s var(--ease-warm);
+    border-color 0.2s var(--ease-warm),
+    background-color 0.2s var(--ease-warm);
 }
 .card-lift:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-warm);
   border-color: var(--color-slate-300);
 }
 
-/* Aparición suave al montar (uso puntual con animation-delay inline) */
+/* Aparición sobria al montar */
 @keyframes rise-in {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -215,11 +217,9 @@ h2 {
   }
 }
 .rise-in {
-  animation: rise-in 0.5s var(--ease-warm) both;
+  animation: rise-in 0.45s var(--ease-warm) both;
 }
 
-/* Entrada solo-opacidad: para elementos que también usan .card-lift, así la
-   animación de transform no "congela" el translateY del hover. */
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -229,7 +229,7 @@ h2 {
   }
 }
 .fade-in {
-  animation: fade-in 0.5s var(--ease-warm) both;
+  animation: fade-in 0.45s var(--ease-warm) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

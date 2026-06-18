@@ -126,8 +126,8 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
         {/* Marca */}
         <div className="flex items-center justify-between px-5 py-5">
           <div className="flex items-center gap-2.5">
-            <span className="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center shadow-[0_6px_16px_-4px_rgba(36,25,19,0.6)]">
-              <Dumbbell size={18} className="text-blue-800" />
+            <span className="w-8 h-8 rounded-md bg-blue-500 flex items-center justify-center">
+              <Dumbbell size={17} className="text-white" />
             </span>
             <span className="font-display text-lg font-semibold text-white tracking-tight">
               GymFlow
@@ -169,9 +169,9 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
               onClick={onClose}
               className={({ isActive }) =>
                 cn(
-                  "group relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all",
+                  "group relative flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
                   isActive
-                    ? "bg-blue-50 text-blue-900 shadow-[0_8px_20px_-8px_rgba(36,25,19,0.9)]"
+                    ? "bg-white/[0.08] text-white"
                     : "text-slate-400 hover:bg-white/5 hover:text-white"
                 )
               }
@@ -180,8 +180,8 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
                 <>
                   <span
                     className={cn(
-                      "absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-blue-300 transition-opacity",
-                      isActive ? "opacity-0" : "opacity-0 group-hover:opacity-40"
+                      "absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r-full bg-blue-500 transition-opacity",
+                      isActive ? "opacity-100" : "opacity-0 group-hover:opacity-40"
                     )}
                   />
                   {item.icon}
@@ -193,8 +193,8 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
         </nav>
 
         {/* Footer: usuario */}
-        <div className="m-3 mt-0 flex items-center gap-3 px-3 py-3 rounded-xl bg-white/5">
-          <span className="w-9 h-9 rounded-full bg-blue-600/90 text-white flex items-center justify-center text-xs font-semibold shrink-0">
+        <div className="m-3 mt-0 flex items-center gap-3 px-3 py-3 rounded-lg bg-white/5">
+          <span className="w-9 h-9 rounded-full bg-blue-500 text-white flex items-center justify-center text-xs font-semibold shrink-0">
             {initials(user?.full_name)}
           </span>
           <div className="min-w-0">

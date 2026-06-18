@@ -42,59 +42,51 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex">
-      {/* ── Panel izquierdo: hero cálido (oculto en móvil) ── */}
-      <aside className="hidden lg:flex flex-col justify-between w-[44%] relative overflow-hidden bg-blue-700 text-blue-50 p-12">
-        {/* Textura/atmosfera */}
+      {/* ── Panel izquierdo: hero en tinta (oculto en móvil) ── */}
+      <aside className="hidden lg:flex flex-col justify-between w-[44%] relative overflow-hidden bg-slate-900 text-slate-300 p-12">
+        {/* Halo terracota muy sutil, sin texturas */}
         <div
-          className="absolute inset-0 opacity-90"
+          className="absolute inset-0"
           style={{
             backgroundImage:
-              "radial-gradient(at 80% 0%, #6f5848 0px, transparent 55%), radial-gradient(at 0% 90%, #241913 0px, transparent 50%)",
-          }}
-        />
-        {/* Grano sutil */}
-        <div
-          className="absolute inset-0 opacity-[0.07] mix-blend-overlay"
-          style={{
-            backgroundImage:
-              "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")",
+              "radial-gradient(at 100% 0%, rgba(194,80,45,0.18) 0px, transparent 45%)",
           }}
         />
 
         <div className="relative z-10 flex items-center gap-2.5">
-          <span className="w-10 h-10 rounded-xl bg-blue-50/15 backdrop-blur flex items-center justify-center ring-1 ring-blue-50/25">
-            <Dumbbell size={20} className="text-blue-50" />
+          <span className="w-9 h-9 rounded-md bg-blue-500 flex items-center justify-center">
+            <Dumbbell size={18} className="text-white" />
           </span>
-          <span className="font-display text-xl font-semibold tracking-tight">GymFlow</span>
+          <span className="font-display text-xl font-semibold tracking-tight text-white">GymFlow</span>
         </div>
 
         <div className="relative z-10 rise-in">
-          <h1 className="font-display text-4xl xl:text-[2.9rem] leading-[1.08] font-semibold text-white">
+          <h1 className="font-display text-4xl xl:text-[3rem] leading-[1.05] font-semibold text-white">
             Tu gimnasio,
             <br />
-            <span className="italic font-normal text-blue-100">sin complicaciones.</span>
+            <span className="text-blue-400">sin complicaciones.</span>
           </h1>
-          <p className="mt-4 text-blue-100/90 text-[15px] leading-relaxed max-w-sm">
+          <p className="mt-5 text-slate-400 text-[15px] leading-relaxed max-w-sm">
             Socios, membresías, cobros y asistencias en un solo lugar.
             Hecho para gimnasios que quieren crecer con orden.
           </p>
 
-          <div className="mt-8 flex gap-6">
+          <div className="mt-9 flex gap-7">
             {[
               { k: "Socios", v: "al día" },
               { k: "Cobros", v: "en segundos" },
               { k: "Alertas", v: "automáticas" },
             ].map((s) => (
               <div key={s.k} className="relative pl-3">
-                <span className="absolute left-0 top-1 bottom-1 w-0.5 rounded-full bg-blue-50/40" />
+                <span className="absolute left-0 top-1 bottom-1 w-[3px] rounded-full bg-blue-500" />
                 <p className="font-display text-lg font-semibold text-white">{s.k}</p>
-                <p className="text-xs text-blue-100/70">{s.v}</p>
+                <p className="text-xs text-slate-400">{s.v}</p>
               </div>
             ))}
           </div>
         </div>
 
-        <p className="relative z-10 text-xs text-blue-100/60">
+        <p className="relative z-10 text-xs text-slate-500">
           © {new Date().getFullYear()} GymFlow · Gestión profesional de gimnasios
         </p>
       </aside>
@@ -104,14 +96,14 @@ export default function LoginPage() {
         <div className="w-full max-w-sm rise-in">
           {/* Marca (visible en móvil donde no hay hero) */}
           <div className="lg:hidden flex items-center gap-2.5 mb-10 justify-center">
-            <span className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center">
-              <Dumbbell size={20} className="text-white" />
+            <span className="w-9 h-9 rounded-md bg-slate-900 flex items-center justify-center">
+              <Dumbbell size={18} className="text-white" />
             </span>
-            <span className="font-display text-xl font-semibold text-slate-800">GymFlow</span>
+            <span className="font-display text-xl font-semibold text-slate-900">GymFlow</span>
           </div>
 
           <div className="mb-8">
-            <h2 className="font-display text-3xl font-semibold text-slate-800">
+            <h2 className="font-display text-[2rem] font-semibold text-slate-900 leading-tight">
               Bienvenido
             </h2>
             <p className="text-sm text-slate-500 mt-1.5">
@@ -130,7 +122,7 @@ export default function LoginPage() {
                 onChange={(e) => setEmail(e.target.value)}
                 required
                 autoFocus
-                className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/60 focus:border-blue-400 transition-shadow"
+                className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900/15 transition-colors"
                 placeholder="admin@tugym.com"
               />
             </div>
@@ -152,7 +144,7 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/60 focus:border-blue-400 transition-shadow"
+                className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900/15 transition-colors"
                 placeholder="••••••••"
               />
             </div>
@@ -166,7 +158,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="group w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 disabled:opacity-60 text-white font-medium py-3 rounded-xl text-sm shadow-[0_8px_20px_-8px_rgba(47,33,24,0.6)] hover:shadow-[0_10px_24px_-8px_rgba(47,33,24,0.75)] transition-all"
+              className="group w-full flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 active:bg-black disabled:opacity-60 text-white font-medium py-3 rounded-lg text-sm transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60"
             >
               {loading ? (
                 <>

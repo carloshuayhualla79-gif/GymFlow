@@ -7,41 +7,22 @@ import { useAuthStore } from "@/store/authStore";
 import { useGymContext } from "@/store/gymContext";
 import Card from "@/components/ui/Card";
 
-// ── Hero: banda cálida de bienvenida ──────────────────────────
-// Reutiliza la atmósfera del Login (radiales espresso + grano sutil) para dar
-// un arranque con presencia sin salirse de la paleta Barrio.
+// ── Encabezado editorial del dashboard ────────────────────────
 
-const GRAIN =
-  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")";
-
-interface HeroBandProps {
+interface DashHeaderProps {
   eyebrow: string;
   title: React.ReactNode;
   subtitle?: React.ReactNode;
-  actions?: React.ReactNode;
 }
 
-function HeroBand({ eyebrow, title, subtitle, actions }: HeroBandProps) {
+function DashHeader({ eyebrow, title, subtitle }: DashHeaderProps) {
   return (
-    <div className="relative overflow-hidden rounded-3xl bg-blue-700 text-blue-50 p-6 sm:p-8 mb-6 shadow-warm-lg rise-in">
-      <div
-        className="absolute inset-0 opacity-90"
-        style={{
-          backgroundImage:
-            "radial-gradient(at 85% 0%, #6f5848 0px, transparent 55%), radial-gradient(at 0% 110%, #241913 0px, transparent 50%)",
-        }}
-      />
-      <div className="absolute inset-0 opacity-[0.07] mix-blend-overlay" style={{ backgroundImage: GRAIN }} />
-      <div className="relative z-10 flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <p className="text-xs font-medium uppercase tracking-[0.18em] text-blue-100/70">{eyebrow}</p>
-          <h2 className="font-display text-3xl sm:text-[2.6rem] leading-tight font-semibold text-white mt-1">
-            {title}
-          </h2>
-          {subtitle && <p className="text-sm text-blue-100/80 mt-2 max-w-md">{subtitle}</p>}
-        </div>
-        {actions && <div className="shrink-0">{actions}</div>}
-      </div>
+    <div className="mb-7 border-b border-slate-200 pb-5 rise-in">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-blue-600 mb-2">{eyebrow}</p>
+      <h2 className="font-display text-[2.1rem] sm:text-[2.6rem] leading-[1.02] font-semibold text-slate-900">
+        {title}
+      </h2>
+      {subtitle && <p className="text-sm text-slate-500 mt-2.5 max-w-md">{subtitle}</p>}
     </div>
   );
 }
@@ -55,9 +36,6 @@ interface KpiCardProps {
   trend?: "up" | "down" | "neutral";
   trendLabel?: string;
   icon: React.ReactNode;
-  iconBg: string;
-  /** Clase de fondo para el filo de acento superior (p. ej. "bg-blue-500"). */
-  accent: string;
   /** Índice para escalonar la entrada. */
   index?: number;
   loading?: boolean;
@@ -65,7 +43,9 @@ interface KpiCardProps {
   to?: string;
 }
 
-function KpiCard({ label, value, sub, trend, trendLabel, icon, iconBg, accent, index = 0, loading, to }: KpiCardProps) {
+// Tarjeta-dato editorial: etiqueta pequeña en mayúsculas arriba, cifra enorme
+// en serif debajo. Sin chips de color, sin barras de acento, sin glows.
+function KpiCard({ label, value, sub, trend, trendLabel, icon, index = 0, loading, to }: KpiCardProps) {
   const navigate = useNavigate();
   const TrendIcon =
     trend === "up" ? TrendingUp : trend === "down" ? TrendingDown : Minus;
@@ -73,7 +53,7 @@ function KpiCard({ label, value, sub, trend, trendLabel, icon, iconBg, accent, i
     trend === "up"
       ? "text-emerald-600"
       : trend === "down"
-      ? "text-red-500"
+      ? "text-red-600"
       : "text-slate-400";
 
   const clickable = !!to && !loading;
@@ -83,45 +63,38 @@ function KpiCard({ label, value, sub, trend, trendLabel, icon, iconBg, accent, i
     <Card
       lift
       onClick={clickable ? go : undefined}
-      className="fade-in group relative overflow-hidden p-5"
-      style={{ animationDelay: `${index * 70}ms` }}
+      className="fade-in group relative p-5"
+      style={{ animationDelay: `${index * 60}ms` }}
     >
-      {/* Filo de acento: identifica el KPI sin recargar la tarjeta */}
-      <span className={`absolute inset-x-0 top-0 h-1 ${accent} opacity-80`} />
-      {/* Brillo cálido que asoma en la esquina al pasar el mouse */}
-      <span className="pointer-events-none absolute -top-10 -right-10 w-28 h-28 rounded-full bg-blue-100/0 blur-2xl transition-colors duration-300 group-hover:bg-blue-100/60" />
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+          {label}
+        </p>
+        <span className="shrink-0 opacity-60 group-hover:opacity-100 transition-opacity">{icon}</span>
+      </div>
 
-      <div className="relative flex items-start justify-between">
-        <div className={`p-3 rounded-2xl ring-1 ring-inset ring-slate-900/5 ${iconBg} transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-105`}>
-          {icon}
-        </div>
+      {loading ? (
+        <div className="mt-4 h-11 w-24 bg-slate-100 rounded animate-pulse" />
+      ) : (
+        <p className="font-display text-[2.75rem] leading-none font-semibold text-slate-900 tabular-nums mt-4">
+          {value}
+        </p>
+      )}
+
+      <div className="mt-2.5 flex items-center gap-2.5 flex-wrap min-h-[18px]">
+        {sub && <span className="text-xs text-slate-500">{sub}</span>}
         {trendLabel && trend && (
-          <span className={`flex items-center gap-1 text-xs font-medium ${trendColor}`}>
-            <TrendIcon size={13} />
+          <span className={`inline-flex items-center gap-1 text-xs font-medium ${trendColor}`}>
+            <TrendIcon size={12} />
             {trendLabel}
           </span>
         )}
       </div>
-      {loading ? (
-        <div className="mt-5 space-y-2">
-          <div className="h-9 w-24 bg-slate-100 rounded animate-pulse" />
-          <div className="h-4 w-32 bg-slate-100 rounded animate-pulse" />
-        </div>
-      ) : (
-        <div className="relative mt-5">
-          <p className="font-display text-[2.4rem] leading-none font-semibold text-slate-800 tabular-nums">
-            {value}
-          </p>
-          <p className="text-sm text-slate-500 mt-2.5">{label}</p>
-          {sub && <p className="text-xs text-slate-400 mt-1">{sub}</p>}
-        </div>
-      )}
 
-      {/* Afordancia de clic: flecha que aparece al pasar el mouse */}
       {clickable && (
         <ArrowRight
-          size={16}
-          className="absolute bottom-4 right-4 text-slate-300 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-hover:text-blue-600 transition-all"
+          size={15}
+          className="absolute bottom-5 right-5 text-slate-300 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-hover:text-blue-600 transition-all"
         />
       )}
     </Card>
@@ -308,18 +281,10 @@ function GymDashboard() {
 
   return (
     <div>
-      {/* Hero de bienvenida */}
-      <HeroBand
+      {/* Encabezado editorial */}
+      <DashHeader
         eyebrow={fechaHoy}
-        title={
-          firstName ? (
-            <>
-              Hola, <span className="italic font-normal text-blue-100">{firstName}</span>
-            </>
-          ) : (
-            "Dashboard"
-          )
-        }
+        title={firstName ? <>Hola, {firstName}</> : "Dashboard"}
         subtitle={gymName ? `Esto es lo que pasa hoy en ${gymName}.` : "Resumen operativo de tu gimnasio."}
       />
 
@@ -329,9 +294,7 @@ function GymDashboard() {
           index={0}
           label="Clientes activos"
           value={data?.active_clients ?? 0}
-          icon={<Users size={18} className="text-blue-600" />}
-          iconBg="bg-blue-50"
-          accent="bg-blue-500"
+          icon={<Users size={17} className="text-blue-600" />}
           loading={isLoading}
           to="/clients?status=active"
         />
@@ -339,9 +302,7 @@ function GymDashboard() {
           index={1}
           label="Check-ins hoy"
           value={data?.checkins_today ?? 0}
-          icon={<CheckSquare size={18} className="text-emerald-600" />}
-          iconBg="bg-emerald-50"
-          accent="bg-emerald-500"
+          icon={<CheckSquare size={17} className="text-emerald-600" />}
           loading={isLoading}
           to="/attendance"
         />
@@ -352,9 +313,7 @@ function GymDashboard() {
           sub={data ? `Hoy: S/ ${parseFloat(data.payments_today).toFixed(0)}` : undefined}
           trend={revTrend?.trend}
           trendLabel={revTrend?.pct}
-          icon={<TrendingUp size={18} className="text-violet-600" />}
-          iconBg="bg-violet-50"
-          accent="bg-violet-500"
+          icon={<TrendingUp size={17} className="text-slate-400" />}
           loading={isLoading}
           to={`/payments?from=${monthStart}&to=${monthEnd}`}
         />
@@ -362,9 +321,7 @@ function GymDashboard() {
           index={3}
           label="Por vencer (7 días)"
           value={data?.expiring_soon_count ?? 0}
-          icon={<AlertTriangle size={18} className="text-amber-500" />}
-          iconBg="bg-amber-50"
-          accent="bg-amber-400"
+          icon={<AlertTriangle size={17} className="text-amber-500" />}
           loading={isLoading}
           to="/memberships/expiring"
         />
@@ -395,7 +352,7 @@ function PlatformDashboard() {
 
   return (
     <div>
-      <HeroBand
+      <DashHeader
         eyebrow="Resumen general"
         title="Vista de plataforma"
         subtitle="Todos los gimnasios registrados, de un vistazo."
@@ -407,9 +364,7 @@ function PlatformDashboard() {
           label="Gimnasios"
           value={data?.total_gyms ?? 0}
           sub={data ? `${data.active_gyms} activos` : undefined}
-          icon={<Building2 size={18} className="text-blue-600" />}
-          iconBg="bg-blue-50"
-          accent="bg-blue-500"
+          icon={<Building2 size={17} className="text-blue-600" />}
           loading={isLoading}
           to="/gyms"
         />
@@ -417,9 +372,7 @@ function PlatformDashboard() {
           index={1}
           label="Socios (total)"
           value={data?.total_clients ?? 0}
-          icon={<Users size={18} className="text-emerald-600" />}
-          iconBg="bg-emerald-50"
-          accent="bg-emerald-500"
+          icon={<Users size={17} className="text-emerald-600" />}
           loading={isLoading}
         />
         <KpiCard
@@ -427,9 +380,7 @@ function PlatformDashboard() {
           label="Ingresos del mes"
           value={data ? `S/ ${parseFloat(data.revenue_this_month).toFixed(0)}` : "—"}
           sub="Todos los gimnasios"
-          icon={<TrendingUp size={18} className="text-violet-600" />}
-          iconBg="bg-violet-50"
-          accent="bg-violet-500"
+          icon={<TrendingUp size={17} className="text-slate-400" />}
           loading={isLoading}
         />
         <KpiCard
@@ -437,19 +388,17 @@ function PlatformDashboard() {
           label="Check-ins hoy"
           value={data?.checkins_today ?? 0}
           sub="Todos los gimnasios"
-          icon={<CheckSquare size={18} className="text-amber-500" />}
-          iconBg="bg-amber-50"
-          accent="bg-amber-400"
+          icon={<CheckSquare size={17} className="text-amber-500" />}
           loading={isLoading}
         />
       </div>
 
       <button
         onClick={() => navigate("/gyms")}
-        className="card-lift w-full flex items-center justify-between bg-white border border-slate-200 hover:border-blue-300 rounded-2xl p-5 text-left group"
+        className="card-lift w-full flex items-center justify-between bg-white border border-slate-200 hover:border-slate-300 rounded-2xl p-5 text-left group cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60"
       >
         <div className="flex items-center gap-3">
-          <span className="p-2.5 rounded-xl bg-blue-50">
+          <span className="p-2.5 rounded-lg bg-blue-50">
             <Building2 size={18} className="text-blue-600" />
           </span>
           <div>

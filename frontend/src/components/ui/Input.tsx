@@ -10,8 +10,8 @@ interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
 }
 
 export const inputBase =
-  "w-full px-4 py-2.5 bg-white border rounded-xl text-sm text-slate-800 placeholder:text-slate-400 " +
-  "focus:outline-none focus:ring-2 focus:ring-blue-500/60 focus:border-blue-400 transition-shadow";
+  "w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-800 placeholder:text-slate-400 " +
+  "focus:outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900/15 transition-colors";
 
 const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   { label, icon, error, id, className, ...rest },

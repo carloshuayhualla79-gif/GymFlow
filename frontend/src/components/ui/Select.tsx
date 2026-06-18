@@ -25,8 +25,8 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select(
           ref={ref}
           id={selectId}
           className={cn(
-            "appearance-none w-full pl-4 pr-9 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-800",
-            "focus:outline-none focus:ring-2 focus:ring-blue-500/60 focus:border-blue-400 transition-shadow cursor-pointer",
+            "appearance-none w-full pl-3.5 pr-9 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-800",
+            "focus:outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900/15 transition-colors cursor-pointer",
             className
           )}
           {...rest}

@@ -21,9 +21,12 @@ interface KpiCardProps {
   /** Índice para escalonar la entrada. */
   index?: number;
   loading?: boolean;
+  /** Si se define, la tarjeta es clicable y navega a esta ruta. */
+  to?: string;
 }
 
-function KpiCard({ label, value, sub, trend, trendLabel, icon, iconBg, accent, index = 0, loading }: KpiCardProps) {
+function KpiCard({ label, value, sub, trend, trendLabel, icon, iconBg, accent, index = 0, loading, to }: KpiCardProps) {
+  const navigate = useNavigate();
   const TrendIcon =
     trend === "up" ? TrendingUp : trend === "down" ? TrendingDown : Minus;
   const trendColor =
@@ -33,10 +36,19 @@ function KpiCard({ label, value, sub, trend, trendLabel, icon, iconBg, accent, i
       ? "text-red-500"
       : "text-slate-400";
 
+  const clickable = !!to && !loading;
+  const go = () => { if (clickable) navigate(to); };
+
   return (
     <div
-      className="fade-in card-lift group relative overflow-hidden bg-white border border-slate-200 rounded-2xl p-5"
+      className={`fade-in card-lift group relative overflow-hidden bg-white border border-slate-200 rounded-2xl p-5 ${
+        clickable ? "cursor-pointer hover:border-blue-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60" : ""
+      }`}
       style={{ animationDelay: `${index * 70}ms` }}
+      onClick={go}
+      role={clickable ? "button" : undefined}
+      tabIndex={clickable ? 0 : undefined}
+      onKeyDown={clickable ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } } : undefined}
     >
       {/* Filo de acento: identifica el KPI sin recargar la tarjeta */}
       <span className={`absolute inset-x-0 top-0 h-1 ${accent} opacity-80`} />
@@ -65,6 +77,14 @@ function KpiCard({ label, value, sub, trend, trendLabel, icon, iconBg, accent, i
           <p className="text-sm text-slate-500 mt-2">{label}</p>
           {sub && <p className="text-xs text-slate-400 mt-1">{sub}</p>}
         </div>
+      )}
+
+      {/* Afordancia de clic: flecha que aparece al pasar el mouse */}
+      {clickable && (
+        <ArrowRight
+          size={16}
+          className="absolute bottom-4 right-4 text-slate-300 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-hover:text-blue-600 transition-all"
+        />
       )}
     </div>
   );
@@ -215,6 +235,7 @@ function GymDashboard() {
           iconBg="bg-blue-50"
           accent="bg-blue-500"
           loading={isLoading}
+          to="/clients"
         />
         <KpiCard
           index={1}
@@ -224,6 +245,7 @@ function GymDashboard() {
           iconBg="bg-emerald-50"
           accent="bg-emerald-500"
           loading={isLoading}
+          to="/attendance"
         />
         <KpiCard
           index={2}
@@ -236,6 +258,7 @@ function GymDashboard() {
           iconBg="bg-violet-50"
           accent="bg-violet-500"
           loading={isLoading}
+          to="/payments"
         />
         <KpiCard
           index={3}
@@ -245,6 +268,7 @@ function GymDashboard() {
           iconBg="bg-amber-50"
           accent="bg-amber-400"
           loading={isLoading}
+          to="/memberships"
         />
       </div>
 
@@ -295,6 +319,7 @@ function PlatformDashboard() {
           iconBg="bg-blue-50"
           accent="bg-blue-500"
           loading={isLoading}
+          to="/gyms"
         />
         <KpiCard
           index={1}

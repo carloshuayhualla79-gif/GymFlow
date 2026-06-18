@@ -8,6 +8,7 @@ import {
   UserCog,
   Building2,
   Wallet,
+  Crown,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -71,6 +72,13 @@ const NAV_ITEMS: NavItem[] = [
     label: "Staff",
     icon: <UserCog size={18} />,
     roles: ["superadmin", "admin"],
+    gymScoped: true,
+  },
+  {
+    to: "/suscripcion",
+    label: "Suscripción",
+    icon: <Crown size={18} />,
+    roles: ["superadmin", "admin", "trainer"],
     gymScoped: true,
   },
   {

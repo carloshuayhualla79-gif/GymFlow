@@ -9,7 +9,8 @@ services:
       pip install -r requirements/production.txt &&
       python manage.py collectstatic --no-input &&
       python manage.py migrate --no-input &&
-      python manage.py create_superadmin
+      python manage.py create_superadmin &&
+      python manage.py seed_billing
     startCommand: gunicorn config.wsgi:application --workers 2 --timeout 120 --bind 0.0.0.0:$PORT
     healthCheckPath: /health/
     envVars:
@@ -41,6 +42,14 @@ services:
         sync: false
       - key: SUPERADMIN_PASSWORD
         sync: false
+      # Culqi: llaves del comercio. Vacías = modo prueba (cobros simulados).
+      # Se cargan en el panel de Render cuando tengas la cuenta de Culqi.
+      - key: CULQI_SECRET_KEY
+        sync: false
+      - key: CULQI_PUBLIC_KEY
+        sync: false
+      - key: BILLING_PLAN_PRICE
+        value: "99.00"
 
   # ── Frontend: Vite + React (Static Site) ─────────────────────────────────────
   - type: web
@@ -56,6 +65,10 @@ services:
     envVars:
       - key: VITE_API_URL
         value: https://gymflow-api-vkct.onrender.com
+      # Clave pública de Culqi para tokenizar la tarjeta en el navegador.
+      # Vacía = modo prueba (botón que simula el cobro). sync:false = manual.
+      - key: VITE_CULQI_PUBLIC_KEY
+        sync: false
 
 databases:
   - name: gymflow-db

@@ -7,7 +7,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from core.mixins import GymScopedMixin, resolve_gym_id
-from core.permissions import IsGymAdmin, IsTrainer
+from core.permissions import IsGymAdmin, IsTrainer, HasActiveSubscription
 from .models import Attendance
 from .serializers import AttendanceSerializer, CheckInSerializer, AtRiskClientSerializer
 from .services import AttendanceService, DuplicateCheckInError
@@ -31,8 +31,8 @@ class AttendanceViewSet(
 
     def get_permissions(self):
         if self.action == "check_in":
-            return [IsAuthenticated(), IsTrainer()]
-        return [IsAuthenticated(), IsGymAdmin()]
+            return [IsAuthenticated(), IsTrainer(), HasActiveSubscription()]
+        return [IsAuthenticated(), IsGymAdmin(), HasActiveSubscription()]
 
     def get_queryset(self):
         qs = super().get_queryset()

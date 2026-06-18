@@ -18,6 +18,7 @@ import CashReportPage from "@/pages/CashReportPage";
 import AttendancePage from "@/pages/AttendancePage";
 import StaffPage from "@/pages/StaffPage";
 import GymsPage from "@/pages/GymsPage";
+import SubscriptionPage from "@/pages/SubscriptionPage";
 
 export default function App() {
   return (
@@ -45,6 +46,7 @@ export default function App() {
             <Route path="/cash" element={<CashReportPage />} />
             <Route path="/attendance" element={<AttendancePage />} />
             <Route path="/staff" element={<StaffPage />} />
+            <Route path="/suscripcion" element={<SubscriptionPage />} />
             <Route path="/gyms" element={<GymsPage />} />
           </Route>
         </Route>

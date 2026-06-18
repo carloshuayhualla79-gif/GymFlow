@@ -92,6 +92,9 @@ class GymViewSet(
                 gym=gym,
                 is_active=True,
             )
+            # Arranca el periodo de prueba del gimnasio (14 días por defecto).
+            from apps.billing.services import start_trial_for_gym
+            start_trial_for_gym(gym)
 
         # Correo de confirmación al admin. Va fuera de la transacción y se
         # blinda con try/except: un fallo de email no debe deshacer el alta.

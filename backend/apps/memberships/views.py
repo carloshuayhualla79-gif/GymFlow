@@ -8,7 +8,7 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 
 from core.mixins import GymScopedMixin, resolve_gym_id
-from core.permissions import IsGymAdmin, IsTrainer
+from core.permissions import IsGymAdmin, IsTrainer, HasActiveSubscription
 from apps.clients.models import Client
 from .models import MembershipPlan, Membership
 from .serializers import MembershipPlanSerializer, MembershipSerializer
@@ -21,8 +21,8 @@ class MembershipPlanViewSet(GymScopedMixin, viewsets.ModelViewSet):
 
     def get_permissions(self):
         if self.action in ("list", "retrieve", "active"):
-            return [IsAuthenticated(), IsTrainer()]
-        return [IsAuthenticated(), IsGymAdmin()]
+            return [IsAuthenticated(), IsTrainer(), HasActiveSubscription()]
+        return [IsAuthenticated(), IsGymAdmin(), HasActiveSubscription()]
 
     def get_queryset(self):
         return super().get_queryset().order_by("name")
@@ -46,8 +46,8 @@ class MembershipViewSet(GymScopedMixin, viewsets.ModelViewSet):
 
     def get_permissions(self):
         if self.action in ("list", "retrieve", "expiring"):
-            return [IsAuthenticated(), IsTrainer()]
-        return [IsAuthenticated(), IsGymAdmin()]
+            return [IsAuthenticated(), IsTrainer(), HasActiveSubscription()]
+        return [IsAuthenticated(), IsGymAdmin(), HasActiveSubscription()]
 
     def get_queryset(self):
         qs = super().get_queryset()

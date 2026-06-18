@@ -16,7 +16,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.notifications.services import send_password_reset_email
 from core.mixins import resolve_gym_id
-from core.permissions import IsGymAdmin, IsSuperAdmin
+from core.permissions import IsGymAdmin, IsSuperAdmin, HasActiveSubscription
 from .models import User
 from .serializers import (
     CustomTokenObtainPairSerializer,
@@ -78,7 +78,7 @@ class StaffViewSet(
     viewsets.GenericViewSet,
 ):
     serializer_class = StaffSerializer
-    permission_classes = [IsAuthenticated, IsGymAdmin]
+    permission_classes = [IsAuthenticated, IsGymAdmin, HasActiveSubscription]
     queryset = User.objects.all()
 
     def get_queryset(self):

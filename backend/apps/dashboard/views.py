@@ -7,7 +7,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from core.mixins import resolve_gym_id
-from core.permissions import IsGymAdmin
+from core.permissions import IsGymAdmin, HasActiveSubscription
 from core.permissions import IsSuperAdmin
 from .serializers import (
     DashboardStatsSerializer,
@@ -19,7 +19,7 @@ from .services import DashboardService
 
 
 class DashboardStatsView(APIView):
-    permission_classes = [IsAuthenticated, IsGymAdmin]
+    permission_classes = [IsAuthenticated, IsGymAdmin, HasActiveSubscription]
 
     def get(self, request):
         gym_id = resolve_gym_id(request)
@@ -35,7 +35,7 @@ class DashboardStatsView(APIView):
 
 
 class DashboardAlertsView(APIView):
-    permission_classes = [IsAuthenticated, IsGymAdmin]
+    permission_classes = [IsAuthenticated, IsGymAdmin, HasActiveSubscription]
 
     def get(self, request):
         gym_id = resolve_gym_id(request)
@@ -51,7 +51,7 @@ class DashboardAlertsView(APIView):
 
 class CashReportView(APIView):
     """Corte de caja: ingresos de un día agrupados por método de pago."""
-    permission_classes = [IsAuthenticated, IsGymAdmin]
+    permission_classes = [IsAuthenticated, IsGymAdmin, HasActiveSubscription]
 
     def get(self, request):
         gym_id = resolve_gym_id(request)

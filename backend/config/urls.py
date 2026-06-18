@@ -12,6 +12,7 @@ api_v1_patterns = [
     path("payments/", include("apps.payments.urls")),
     path("attendance/", include("apps.attendance.urls")),
     path("dashboard/", include("apps.dashboard.urls")),
+    path("billing/", include("apps.billing.urls")),
 ]
 
 urlpatterns = [

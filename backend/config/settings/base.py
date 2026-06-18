@@ -38,6 +38,7 @@ LOCAL_APPS = [
     "apps.attendance",
     "apps.dashboard",
     "apps.notifications",
+    "apps.billing",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -189,3 +190,15 @@ PASSWORD_RESET_TIMEOUT = 3600
 
 # ── App vars ──────────────────────────────────────────────────────────────────
 FRONTEND_URL = config("FRONTEND_URL", default="http://localhost:5173")
+
+# ── Billing / Suscripciones (cobro a los gimnasios) ───────────────────────────
+# Culqi: si CULQI_SECRET_KEY está vacío, el adaptador entra en MODO PRUEBA y
+# simula cobros (la app funciona end-to-end sin credenciales). La clave pública
+# se expone al frontend para tokenizar la tarjeta con Culqi.js.
+CULQI_PUBLIC_KEY = config("CULQI_PUBLIC_KEY", default="")
+CULQI_SECRET_KEY = config("CULQI_SECRET_KEY", default="")
+BILLING_TRIAL_DAYS = config("BILLING_TRIAL_DAYS", default=14, cast=int)
+BILLING_PLAN_CODE = config("BILLING_PLAN_CODE", default="estandar")
+BILLING_PLAN_NAME = config("BILLING_PLAN_NAME", default="Plan Estándar")
+BILLING_PLAN_PRICE = config("BILLING_PLAN_PRICE", default="99.00")
+BILLING_PLAN_CURRENCY = config("BILLING_PLAN_CURRENCY", default="PEN")

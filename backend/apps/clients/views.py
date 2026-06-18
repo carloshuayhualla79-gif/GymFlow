@@ -7,7 +7,7 @@ from rest_framework.views import APIView
 from rest_framework.parsers import MultiPartParser
 
 from core.mixins import GymScopedMixin, resolve_gym_id
-from core.permissions import IsGymAdmin, IsTrainer
+from core.permissions import IsGymAdmin, IsTrainer, HasActiveSubscription
 from apps.memberships.models import Membership, MembershipPlan
 from apps.payments.models import Payment
 from apps.gyms.models import Gym
@@ -18,7 +18,7 @@ from .services import generate_client_code
 
 class ClientViewSet(GymScopedMixin, viewsets.ModelViewSet):
     serializer_class = ClientSerializer
-    permission_classes = [IsAuthenticated, IsTrainer]
+    permission_classes = [IsAuthenticated, IsTrainer, HasActiveSubscription]
     queryset = Client.objects.all()
 
     def get_queryset(self):
@@ -64,7 +64,7 @@ class ClientViewSet(GymScopedMixin, viewsets.ModelViewSet):
 
 
 class ClientDeleteAllView(APIView):
-    permission_classes = [IsAuthenticated, IsGymAdmin]
+    permission_classes = [IsAuthenticated, IsGymAdmin, HasActiveSubscription]
 
     def delete(self, request):
         user = request.user
@@ -84,7 +84,7 @@ class ClientDeleteAllView(APIView):
 
 
 class ClientImportView(APIView):
-    permission_classes = [IsAuthenticated, IsGymAdmin]
+    permission_classes = [IsAuthenticated, IsGymAdmin, HasActiveSubscription]
     parser_classes = [MultiPartParser]
 
     REQUIRED_COLUMNS = {"nombres", "apellidos", "tipo_documento", "numero_documento"}

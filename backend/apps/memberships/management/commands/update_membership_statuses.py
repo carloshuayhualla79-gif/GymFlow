@@ -1,5 +1,5 @@
-from datetime import date
 from django.core.management.base import BaseCommand
+from django.utils import timezone
 from apps.memberships.models import Membership
 
 
@@ -7,7 +7,7 @@ class Command(BaseCommand):
     help = "Marca como vencidas las membresías activas cuya fecha de fin ya pasó."
 
     def handle(self, *args, **options):
-        today = date.today()
+        today = timezone.localdate()
         expired_qs = Membership.objects.filter(
             status=Membership.Status.ACTIVE,
             end_date__lt=today,

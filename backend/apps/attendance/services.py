@@ -1,6 +1,7 @@
-from datetime import date, timedelta
+from datetime import timedelta
 
 from django.db import IntegrityError
+from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
 from apps.clients.models import Client
@@ -21,7 +22,7 @@ class AttendanceService:
         except Client.DoesNotExist:
             raise ValidationError({"client_id": "Cliente no encontrado en este gimnasio."})
 
-        today = date.today()
+        today = timezone.localdate()
         if Attendance.objects.filter(gym_id=gym_id, client=client, check_in_time__date=today).exists():
             raise DuplicateCheckInError()
 
@@ -63,7 +64,7 @@ class AttendanceService:
 
     @staticmethod
     def get_at_risk(gym_id):
-        cutoff = date.today() - timedelta(days=14)
+        cutoff = timezone.localdate() - timedelta(days=14)
         checked_in_ids = (
             Attendance.objects.filter(gym_id=gym_id, check_in_time__date__gte=cutoff)
             .values_list("client_id", flat=True)

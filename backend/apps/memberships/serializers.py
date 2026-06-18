@@ -1,4 +1,4 @@
-from datetime import date
+from django.utils import timezone
 from rest_framework import serializers
 
 from .models import MembershipPlan, Membership
@@ -68,5 +68,5 @@ class MembershipSerializer(serializers.ModelSerializer):
     def get_days_remaining(self, obj):
         if obj.status != Membership.Status.ACTIVE:
             return None
-        delta = (obj.end_date - date.today()).days
+        delta = (obj.end_date - timezone.localdate()).days
         return max(delta, 0)

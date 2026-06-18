@@ -1,5 +1,6 @@
 from datetime import date
 
+from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -62,7 +63,7 @@ class CashReportView(APIView):
             except ValueError:
                 raise ValidationError({"date": "Formato inválido. Usa YYYY-MM-DD."})
         else:
-            day = date.today()
+            day = timezone.localdate()
 
         if not gym_id:
             if request.user.role == "superadmin":

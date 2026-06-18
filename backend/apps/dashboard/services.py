@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from django.core.cache import cache
 from django.db.models import Sum, Count
+from django.utils import timezone
 
 from apps.clients.models import Client
 from apps.memberships.models import Membership
@@ -21,7 +22,7 @@ class DashboardService:
     @staticmethod
     def empty_stats():
         """Stats en cero para un superadmin sin gimnasio seleccionado."""
-        today = date.today()
+        today = timezone.localdate()
         monthly_revenue = []
         for i in range(5, -1, -1):
             year = today.year
@@ -51,7 +52,7 @@ class DashboardService:
         if cached is not None:
             return cached
 
-        today = date.today()
+        today = timezone.localdate()
         first_day_this_month = today.replace(day=1)
         first_day_last_month = (first_day_this_month - timedelta(days=1)).replace(day=1)
         last_day_last_month = first_day_this_month - timedelta(days=1)
@@ -149,7 +150,7 @@ class DashboardService:
     @staticmethod
     def get_platform_stats():
         """Totales de TODA la plataforma (para el superadmin, sin gym propio)."""
-        today = date.today()
+        today = timezone.localdate()
         first_day_this_month = today.replace(day=1)
 
         total_gyms = Gym.objects.count()
@@ -215,7 +216,7 @@ class DashboardService:
         if cached is not None:
             return cached
 
-        today = date.today()
+        today = timezone.localdate()
         tomorrow = today + timedelta(days=1)
         week_out = today + timedelta(days=7)
         at_risk_cutoff = today - timedelta(days=14)

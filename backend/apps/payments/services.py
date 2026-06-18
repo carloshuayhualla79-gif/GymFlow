@@ -1,6 +1,6 @@
-from datetime import date
 from django.core.cache import cache
 from django.db import transaction
+from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
 from apps.clients.models import Client
@@ -35,7 +35,7 @@ class PaymentService:
             raise ValidationError({"plan_id": "Plan no encontrado o inactivo."})
 
         if start_date is None:
-            start_date = date.today()
+            start_date = timezone.localdate()
 
         membership = MembershipService.create_from_plan(client, plan, start_date=start_date)
 

@@ -1,5 +1,4 @@
-from datetime import date
-
+from django.utils import timezone
 from rest_framework import serializers
 from .models import Client
 
@@ -27,7 +26,7 @@ class ClientSerializer(serializers.ModelSerializer):
         if not memberships:
             return None
         latest = max(memberships, key=lambda m: m.end_date)
-        days_remaining = (latest.end_date - date.today()).days
+        days_remaining = (latest.end_date - timezone.localdate()).days
         return {
             "id": str(latest.id),
             "status": latest.status,

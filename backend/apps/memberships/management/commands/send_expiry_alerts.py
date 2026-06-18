@@ -1,9 +1,10 @@
-from datetime import date, timedelta
+from datetime import timedelta
 
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
 from django.core.management.base import BaseCommand
 from django.template.loader import render_to_string
+from django.utils import timezone
 from django.utils.html import strip_tags
 
 from apps.gyms.models import Gym
@@ -35,7 +36,7 @@ class Command(BaseCommand):
         days = options["days"]
         gym_id = options["gym_id"]
 
-        today = date.today()
+        today = timezone.localdate()
         cutoff = today + timedelta(days=days)
 
         gyms = Gym.objects.filter(status=Gym.Status.ACTIVE)

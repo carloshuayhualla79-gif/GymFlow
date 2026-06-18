@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import timedelta
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
@@ -12,7 +12,7 @@ class MembershipService:
         if not plan.is_active:
             raise ValidationError({"plan": "El plan seleccionado no está activo."})
         if start_date is None:
-            start_date = date.today()
+            start_date = timezone.localdate()
         end_date = start_date + timedelta(days=plan.duration_days)
         return Membership.objects.create(
             gym=client.gym,

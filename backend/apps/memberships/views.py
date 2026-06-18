@@ -1,5 +1,6 @@
-from datetime import date, timedelta
+from datetime import timedelta
 
+from django.utils import timezone
 from rest_framework import viewsets, mixins, status
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
@@ -105,7 +106,7 @@ class MembershipViewSet(GymScopedMixin, viewsets.ModelViewSet):
     @action(detail=False, methods=["get"])
     def expiring(self, request):
         """Membresías activas que vencen en los próximos 7 días."""
-        today = date.today()
+        today = timezone.localdate()
         cutoff = today + timedelta(days=7)
         qs = self.get_queryset().filter(
             status=Membership.Status.ACTIVE,

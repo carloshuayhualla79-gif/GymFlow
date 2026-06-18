@@ -76,6 +76,17 @@ def test_expiring_lists_only_next_7_days(auth, admin_a, gym_a, make_client, make
     assert len(resp.data) == 1
 
 
+def test_expiring_includes_membership_due_tomorrow(auth, admin_a, gym_a, make_client, make_plan, make_membership):
+    plan = make_plan(gym_a)
+    client = make_client(gym_a, document_number="3")
+    make_membership(client, plan, start=date.today() - timedelta(days=29), days=30)  # vence mañana
+
+    resp = auth(admin_a).get(EXPIRING_URL)
+    assert resp.status_code == 200
+    assert len(resp.data) == 1
+    assert resp.data[0]["days_remaining"] == 1
+
+
 # ── Freeze / unfreeze ─────────────────────────────────────────────────────────
 def test_freeze_and_unfreeze_endpoints(auth, admin_a, gym_a, make_client, make_plan, make_membership):
     client = make_client(gym_a)

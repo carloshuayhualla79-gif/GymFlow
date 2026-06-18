@@ -5,6 +5,7 @@ from decimal import Decimal, InvalidOperation
 import openpyxl
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from django.utils import timezone
 
 from apps.clients.models import Client
 from apps.clients.services import generate_client_code
@@ -126,7 +127,7 @@ class Command(BaseCommand):
                     continue
 
                 plan = plans_by_name[plan_name]
-                start_date = _parse_date(row_data.get("fecha_inicio")) or date.today()
+                start_date = _parse_date(row_data.get("fecha_inicio")) or timezone.localdate()
                 amount = _parse_decimal(row_data.get("monto_pagado")) or plan.price
 
                 try:

@@ -12,6 +12,7 @@ import ClientsPage from "@/pages/ClientsPage";
 import ClientFormPage from "@/pages/ClientFormPage";
 import ClientProfilePage from "@/pages/ClientProfilePage";
 import MembershipsPage from "@/pages/MembershipsPage";
+import ExpiringMembershipsPage from "@/pages/ExpiringMembershipsPage";
 import PaymentsPage from "@/pages/PaymentsPage";
 import CashReportPage from "@/pages/CashReportPage";
 import AttendancePage from "@/pages/AttendancePage";
@@ -39,6 +40,7 @@ export default function App() {
             <Route path="/clients/:id" element={<ClientProfilePage />} />
             <Route path="/clients/:id/edit" element={<ClientFormPage />} />
             <Route path="/memberships" element={<MembershipsPage />} />
+            <Route path="/memberships/expiring" element={<ExpiringMembershipsPage />} />
             <Route path="/payments" element={<PaymentsPage />} />
             <Route path="/cash" element={<CashReportPage />} />
             <Route path="/attendance" element={<AttendancePage />} />

@@ -26,10 +26,16 @@ export default function ExpiringWidget() {
           Membresías por vencer
         </h3>
         {data && data.length > 0 && (
-          <span className="ml-auto text-xs font-medium bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">
+          <span className="text-xs font-medium bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">
             {data.length}
           </span>
         )}
+        <Link
+          to="/memberships/expiring"
+          className="ml-auto text-xs font-medium text-blue-700 hover:text-blue-800"
+        >
+          Ver todas
+        </Link>
       </div>
 
       {isLoading ? (

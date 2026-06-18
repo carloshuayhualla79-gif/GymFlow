@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Search, UserPlus, ChevronLeft, ChevronRight, Users, Upload, X, CheckCircle, AlertCircle, Loader2, Trash2 } from "lucide-react";
 import { useClients } from "@/api/clients";
 import { useDebounce } from "@/hooks/useDebounce";
@@ -357,8 +357,12 @@ function DeleteAllModal({ total, onClose }: { total: number; onClose: () => void
 
 export default function ClientsPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const initialStatus = searchParams.get("status");
   const [searchInput, setSearchInput] = useState("");
-  const [status, setStatus] = useState<ClientStatus | "">("");
+  const [status, setStatus] = useState<ClientStatus | "">(
+    initialStatus === "active" || initialStatus === "inactive" ? initialStatus : ""
+  );
   const [page, setPage] = useState(1);
   const [showImport, setShowImport] = useState(false);
   const [showDeleteAll, setShowDeleteAll] = useState(false);

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Receipt, ChevronLeft, ChevronRight, SlidersHorizontal, X, Download } from "lucide-react";
 import { usePayments } from "@/api/payments";
 import { PAYMENT_METHODS } from "@/api/payments";
@@ -41,11 +41,12 @@ function formatDateTime(iso: string) {
 
 export default function PaymentsPage() {
   const gymName = useAuthStore((s) => s.user?.gym_name);
+  const [searchParams] = useSearchParams();
   const [page, setPage] = useState(1);
   const [method, setMethod] = useState("");
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
-  const [showFilters, setShowFilters] = useState(false);
+  const [dateFrom, setDateFrom] = useState(searchParams.get("from") ?? "");
+  const [dateTo, setDateTo] = useState(searchParams.get("to") ?? "");
+  const [showFilters, setShowFilters] = useState(!!(searchParams.get("from") || searchParams.get("to")));
 
   const params = {
     page,

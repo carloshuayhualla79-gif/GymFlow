@@ -202,6 +202,11 @@ function GymDashboard() {
 
   const revTrend = data ? pctChange(data.revenue_this_month, data.revenue_last_month) : null;
 
+  // Rango del mes en curso (YYYY-MM-DD) para abrir Pagos ya filtrado.
+  const now = new Date();
+  const monthStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
+  const monthEnd = now.toISOString().slice(0, 10);
+
   return (
     <div>
       {/* Saludo */}
@@ -235,7 +240,7 @@ function GymDashboard() {
           iconBg="bg-blue-50"
           accent="bg-blue-500"
           loading={isLoading}
-          to="/clients"
+          to="/clients?status=active"
         />
         <KpiCard
           index={1}
@@ -258,7 +263,7 @@ function GymDashboard() {
           iconBg="bg-violet-50"
           accent="bg-violet-500"
           loading={isLoading}
-          to="/payments"
+          to={`/payments?from=${monthStart}&to=${monthEnd}`}
         />
         <KpiCard
           index={3}
@@ -268,7 +273,7 @@ function GymDashboard() {
           iconBg="bg-amber-50"
           accent="bg-amber-400"
           loading={isLoading}
-          to="/memberships"
+          to="/memberships/expiring"
         />
       </div>
 

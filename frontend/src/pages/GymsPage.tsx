@@ -44,7 +44,11 @@ export default function GymsPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const handleEnterGym = (id: string, name: string) => {
+  const handleEnterGym = async (id: string, name: string) => {
+    // Cancela requests en vuelo antes de limpiar: como los queryKeys (ej.
+    // ["dashboard","stats"]) no incluyen el gym_id, una respuesta tardía del
+    // gym anterior podría sobrescribir el caché ya vacío con sus datos.
+    await queryClient.cancelQueries();
     enterGym({ id, name });
     queryClient.clear(); // limpia datos cacheados de otro contexto
     navigate("/dashboard");

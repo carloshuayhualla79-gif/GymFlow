@@ -2,9 +2,10 @@ import { useState } from "react";
 import { Wallet, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import { useCashReport } from "@/api/dashboard";
 import PageHeader from "@/components/ui/PageHeader";
+import { localTodayISO } from "@/lib/utils";
 
 function todayISO(): string {
-  return new Date().toISOString().slice(0, 10);
+  return localTodayISO();
 }
 
 function shiftDay(iso: string, days: number): string {

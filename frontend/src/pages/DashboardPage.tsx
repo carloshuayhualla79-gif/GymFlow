@@ -6,6 +6,7 @@ import AlertsPanel from "@/components/dashboard/AlertsPanel";
 import { useAuthStore } from "@/store/authStore";
 import { useGymContext } from "@/store/gymContext";
 import Card from "@/components/ui/Card";
+import { localTodayISO } from "@/lib/utils";
 
 // ── Encabezado editorial del dashboard ────────────────────────
 
@@ -270,7 +271,7 @@ function GymDashboard() {
   // Rango del mes en curso (YYYY-MM-DD) para abrir Pagos ya filtrado.
   const now = new Date();
   const monthStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
-  const monthEnd = now.toISOString().slice(0, 10);
+  const monthEnd = localTodayISO();
 
   const fechaHoy = new Date().toLocaleDateString("es-PE", {
     weekday: "long",

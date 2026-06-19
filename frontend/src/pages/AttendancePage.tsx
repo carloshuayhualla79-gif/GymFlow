@@ -13,6 +13,7 @@ import {
   CalendarDays,
 } from "lucide-react";
 import { useClients } from "@/api/clients";
+import { localTodayISO, parseDateOnly } from "@/lib/utils";
 import { useCheckIn, useAttendances } from "@/api/activity";
 import { parseApiError } from "@/lib/apiErrors";
 import MembershipBadge from "@/components/clients/MembershipBadge";
@@ -25,7 +26,7 @@ import type { CheckInResult } from "@/api/activity";
 const PAGE_SIZE = 20;
 
 function todayISO() {
-  return new Date().toISOString().slice(0, 10);
+  return localTodayISO();
 }
 
 function formatTime(iso: string) {
@@ -35,8 +36,10 @@ function formatTime(iso: string) {
   });
 }
 
+// historyDate es una fecha sin hora (input type="date"): parsearla con
+// `new Date(iso)` la trata como medianoche UTC y la muestra un día antes en Lima.
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString("es-PE", {
+  return parseDateOnly(iso).toLocaleDateString("es-PE", {
     day: "2-digit",
     month: "short",
     year: "numeric",

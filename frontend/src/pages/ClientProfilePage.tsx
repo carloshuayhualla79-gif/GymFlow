@@ -18,10 +18,23 @@ import { useAuthStore } from "@/store/authStore";
 import MembershipBadge from "@/components/clients/MembershipBadge";
 import AssignMembershipModal from "@/components/memberships/AssignMembershipModal";
 import Button from "@/components/ui/Button";
+import { parseDateOnly } from "@/lib/utils";
 
+/** Para timestamps completos (ej. `payment.created_at`), que ya traen offset de zona. */
 function formatDate(iso: string | null): string {
   if (!iso) return "—";
   return new Date(iso).toLocaleDateString("es-PE", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+/** Para fechas sin hora (ej. `birth_date`, `start_date`, `end_date`): evita que
+ * se interpreten como medianoche UTC y se muestren un día antes en Lima. */
+function formatDateOnly(iso: string | null): string {
+  if (!iso) return "—";
+  return parseDateOnly(iso).toLocaleDateString("es-PE", {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -141,7 +154,7 @@ export default function ClientProfilePage() {
           <DataRow label="Documento" value={`${client.document_type.toUpperCase()} ${client.document_number}`} />
           <DataRow label="Teléfono" value={client.phone || "—"} />
           <DataRow label="Email" value={client.email || "—"} />
-          <DataRow label="Nacimiento" value={formatDate(client.birth_date)} />
+          <DataRow label="Nacimiento" value={formatDateOnly(client.birth_date)} />
           <DataRow
             label="Estado"
             value={client.status === "active" ? "Activo" : "Inactivo"}
@@ -166,8 +179,8 @@ export default function ClientProfilePage() {
                   </span>
                   <MembershipBadge membership={m} />
                 </div>
-                <DataRow label="Inicio" value={formatDate(m.start_date)} />
-                <DataRow label="Vencimiento" value={formatDate(m.end_date)} />
+                <DataRow label="Inicio" value={formatDateOnly(m.start_date)} />
+                <DataRow label="Vencimiento" value={formatDateOnly(m.end_date)} />
                 <DataRow
                   label="Días restantes"
                   value={`${m.days_remaining} ${m.days_remaining === 1 ? "día" : "días"}`}

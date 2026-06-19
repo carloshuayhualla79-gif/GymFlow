@@ -227,6 +227,7 @@ class DashboardService:
         urgent = Membership.objects.filter(
             gym_id=gym_id,
             status=Membership.Status.ACTIVE,
+            end_date__gte=today,
             end_date__lte=tomorrow,
         ).select_related("client")
 

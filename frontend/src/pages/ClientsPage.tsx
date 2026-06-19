@@ -351,6 +351,14 @@ export default function ClientsPage() {
 
   const search = useDebounce(searchInput, 300);
 
+  const handleSearchInput = (value: string) => {
+    setSearchInput(value);
+    // Al escribir una búsqueda explícita, el filtro de estado (heredado p.ej.
+    // del enlace "Clientes activos" del dashboard) no debe ocultar resultados
+    // que coincidan por nombre/código/documento/teléfono.
+    if (value.trim() && status) setStatus("");
+  };
+
   const filterKey = `${search}|${status}`;
   const [prevFilterKey, setPrevFilterKey] = useState(filterKey);
   if (filterKey !== prevFilterKey) {
@@ -408,7 +416,7 @@ export default function ClientsPage() {
           <Input
             icon={<Search size={16} />}
             value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
+            onChange={(e) => handleSearchInput(e.target.value)}
             placeholder="Buscar por nombre, código, documento o teléfono…"
             aria-label="Buscar clientes"
           />

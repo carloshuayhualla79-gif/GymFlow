@@ -36,7 +36,8 @@ class MembershipService:
     def unfreeze(membership):
         if membership.status != Membership.Status.FROZEN:
             raise ValidationError({"detail": "La membresía no está congelada."})
-        days_frozen = (timezone.now().date() - membership.frozen_at.date()).days
+        frozen_date = timezone.localtime(membership.frozen_at).date()
+        days_frozen = (timezone.localdate() - frozen_date).days
         membership.frozen_days += days_frozen
         membership.end_date += timedelta(days=days_frozen)
         membership.status = Membership.Status.ACTIVE

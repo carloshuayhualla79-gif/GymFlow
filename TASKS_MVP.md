@@ -53,7 +53,7 @@ Todo lo demás es ruido hasta que ese loop esté validado con usuarios reales.
 
 ---
 
-- [ ] **M-001 — Proyecto Django + PostgreSQL + deploy en Render**
+- [x] **M-001 — Proyecto Django + PostgreSQL + deploy en Render**
   - **Incluye:** T-001 + T-002 + T-003 (colapsadas)
   - **Objetivo:** Base corriendo en producción desde el día 1. El piloto debe poder ver una URL real, no localhost.
   - **Criterios de aceptación:**
@@ -65,7 +65,7 @@ Todo lo demás es ruido hasta que ese loop esté validado con usuarios reales.
 
 ---
 
-- [ ] **M-002 — Modelo User + autenticación JWT**
+- [x] **M-002 — Modelo User + autenticación JWT**
   - **Incluye:** T-005 + T-006
   - **Objetivo:** Login funcional. Sin esto nada más funciona.
   - **Criterios de aceptación:**
@@ -77,7 +77,7 @@ Todo lo demás es ruido hasta que ese loop esté validado con usuarios reales.
 
 ---
 
-- [ ] **M-003 — Modelo Gym + GymScopedMixin + CRUD de staff**
+- [x] **M-003 — Modelo Gym + GymScopedMixin + CRUD de staff**
   - **Incluye:** T-007 + T-008 + T-009
   - **Objetivo:** Aislamiento multi-tenant y gestión de equipo. Es la base de seguridad de todo el sistema.
   - **Criterios de aceptación:**
@@ -93,7 +93,7 @@ Todo lo demás es ruido hasta que ese loop esté validado con usuarios reales.
 
 ---
 
-- [ ] **M-004 — Modelo Client + CRUD endpoints**
+- [x] **M-004 — Modelo Client + CRUD endpoints**
   - **Incluye:** T-013 + T-015 (simplificado)
   - **Objetivo:** Registrar clientes es la acción más frecuente del sistema.
   - **Criterios de aceptación:**
@@ -107,7 +107,7 @@ Todo lo demás es ruido hasta que ese loop esté validado con usuarios reales.
 
 ---
 
-- [ ] **M-005 — Modelo MembershipPlan + CRUD**
+- [x] **M-005 — Modelo MembershipPlan + CRUD**
   - **Incluye:** T-021
   - **Objetivo:** Los planes son el catálogo de productos del gimnasio.
   - **Criterios de aceptación:**
@@ -119,7 +119,7 @@ Todo lo demás es ruido hasta que ese loop esté validado con usuarios reales.
 
 ---
 
-- [ ] **M-006 — Modelo Membership + service + endpoints**
+- [x] **M-006 — Modelo Membership + service + endpoints**
   - **Incluye:** T-022 + T-024 + T-025 (simplificado)
   - **Objetivo:** El corazón del negocio. Sin membresías, no hay producto.
   - **Criterios de aceptación:**
@@ -133,7 +133,7 @@ Todo lo demás es ruido hasta que ese loop esté validado con usuarios reales.
 
 ---
 
-- [ ] **M-007 — Modelo Payment + endpoint (transacción atómica)**
+- [x] **M-007 — Modelo Payment + endpoint (transacción atómica)**
   - **Incluye:** T-032 + T-033
   - **Objetivo:** Registrar cobros y vincularlos a la membresía. Es donde el producto genera valor económico al gimnasio.
   - **Criterios de aceptación:**
@@ -145,7 +145,7 @@ Todo lo demás es ruido hasta que ese loop esté validado con usuarios reales.
 
 ---
 
-- [ ] **M-008 — Modelo Attendance + check-in + historial**
+- [x] **M-008 — Modelo Attendance + check-in + historial**
   - **Incluye:** T-039 + T-040 + T-041
   - **Objetivo:** El check-in manual es la funcionalidad de uso diario más frecuente.
   - **Criterios de aceptación:**
@@ -158,7 +158,7 @@ Todo lo demás es ruido hasta que ese loop esté validado con usuarios reales.
 
 ---
 
-- [ ] **M-009 — Dashboard API: stats + alertas**
+- [x] **M-009 — Dashboard API: stats + alertas**
   - **Incluye:** T-052 + T-053 (sin vistas materializadas — queries directas)
   - **Objetivo:** El admin debe poder ver el estado del negocio en segundos.
   - **Criterios de aceptación:**
@@ -170,7 +170,7 @@ Todo lo demás es ruido hasta que ese loop esté validado con usuarios reales.
 
 ---
 
-- [ ] **M-010 — Script de importación desde Excel**
+- [x] **M-010 — Script de importación desde Excel**
   - **Incluye:** T-107
   - **Objetivo:** Los pilotos tienen sus clientes en Excel. Sin este script, el onboarding tarda días. Es el paso 1 de cualquier demo.
   - **Criterios de aceptación:**
@@ -188,7 +188,7 @@ Todo lo demás es ruido hasta que ese loop esté validado con usuarios reales.
 
 ---
 
-- [ ] **M-011 — Scaffolding React + layout + rutas protegidas**
+- [x] **M-011 — Scaffolding React + layout + rutas protegidas**
   - **Incluye:** T-010 + T-011
   - **Objetivo:** La estructura que contiene todo el frontend.
   - **Criterios de aceptación:**
@@ -201,7 +201,7 @@ Todo lo demás es ruido hasta que ese loop esté validado con usuarios reales.
 
 ---
 
-- [ ] **M-012 — Pantalla de login + cliente Axios + interceptor JWT**
+- [x] **M-012 — Pantalla de login + cliente Axios + interceptor JWT**
   - **Incluye:** T-012
   - **Objetivo:** Primer punto de contacto del usuario con el producto.
   - **Criterios de aceptación:**
@@ -213,7 +213,7 @@ Todo lo demás es ruido hasta que ese loop esté validado con usuarios reales.
 
 ---
 
-- [ ] **M-013 — Listado de clientes con búsqueda**
+- [x] **M-013 — Listado de clientes con búsqueda**
   - **Incluye:** T-018 (simplificado)
   - **Objetivo:** La pantalla más visitada del sistema.
   - **Criterios de aceptación:**
@@ -225,7 +225,7 @@ Todo lo demás es ruido hasta que ese loop esté validado con usuarios reales.
 
 ---
 
-- [ ] **M-014 — Formulario crear/editar cliente**
+- [x] **M-014 — Formulario crear/editar cliente**
   - **Incluye:** T-019 (sin upload de foto)
   - **Objetivo:** El flujo de registro de un nuevo socio.
   - **Criterios de aceptación:**
@@ -238,7 +238,7 @@ Todo lo demás es ruido hasta que ese loop esté validado con usuarios reales.
 
 ---
 
-- [ ] **M-015 — Perfil del cliente**
+- [x] **M-015 — Perfil del cliente**
   - **Incluye:** T-020
   - **Objetivo:** Vista unificada de todo lo que el admin necesita saber de un socio.
   - **Criterios de aceptación:**
@@ -255,7 +255,7 @@ Todo lo demás es ruido hasta que ese loop esté validado con usuarios reales.
 
 ---
 
-- [ ] **M-016 — Pantalla de planes de membresía**
+- [x] **M-016 — Pantalla de planes de membresía**
   - **Incluye:** T-029
   - **Objetivo:** El admin define los productos que vende.
   - **Criterios de aceptación:**
@@ -267,7 +267,7 @@ Todo lo demás es ruido hasta que ese loop esté validado con usuarios reales.
 
 ---
 
-- [ ] **M-017 — Modal asignar membresía**
+- [x] **M-017 — Modal asignar membresía**
   - **Incluye:** T-030
   - **Objetivo:** Flujo principal de negocio: cliente paga → se le asigna membresía.
   - **Criterios de aceptación:**
@@ -281,7 +281,7 @@ Todo lo demás es ruido hasta que ese loop esté validado con usuarios reales.
 
 ---
 
-- [ ] **M-018 — Widget de membresías por vencer**
+- [x] **M-018 — Widget de membresías por vencer**
   - **Incluye:** T-031
   - **Objetivo:** La alerta más importante para el admin. Retención = dinero.
   - **Criterios de aceptación:**
@@ -294,7 +294,7 @@ Todo lo demás es ruido hasta que ese loop esté validado con usuarios reales.
 
 ---
 
-- [ ] **M-019 — Modal registrar pago**
+- [x] **M-019 — Modal registrar pago**
   - **Incluye:** T-037
   - **Objetivo:** Registrar el cobro es el flujo de monetización.
   - **Criterios de aceptación:**
@@ -305,7 +305,7 @@ Todo lo demás es ruido hasta que ese loop esté validado con usuarios reales.
 
 ---
 
-- [ ] **M-020 — Historial de pagos**
+- [x] **M-020 — Historial de pagos**
   - **Incluye:** T-038 (sin exportación)
   - **Objetivo:** Trazabilidad de ingresos.
   - **Criterios de aceptación:**
@@ -321,7 +321,7 @@ Todo lo demás es ruido hasta que ese loop esté validado con usuarios reales.
 
 ---
 
-- [ ] **M-021 — Pantalla de check-in manual**
+- [x] **M-021 — Pantalla de check-in manual**
   - **Incluye:** T-042
   - **Objetivo:** Pantalla de recepción. Se usa decenas de veces al día.
   - **Criterios de aceptación:**
@@ -335,7 +335,7 @@ Todo lo demás es ruido hasta que ese loop esté validado con usuarios reales.
 
 ---
 
-- [ ] **M-022 — Dashboard principal: KPIs y gráfica**
+- [x] **M-022 — Dashboard principal: KPIs y gráfica**
   - **Incluye:** T-055
   - **Objetivo:** La primera pantalla que ve el admin al entrar. Define la percepción del producto.
   - **Criterios de aceptación:**
@@ -349,7 +349,7 @@ Todo lo demás es ruido hasta que ese loop esté validado con usuarios reales.
 
 ---
 
-- [ ] **M-023 — Panel de alertas con acciones directas**
+- [x] **M-023 — Panel de alertas con acciones directas**
   - **Incluye:** T-056
   - **Objetivo:** El admin actúa desde el dashboard, no busca. Reduce la fricción.
   - **Criterios de aceptación:**
@@ -361,7 +361,7 @@ Todo lo demás es ruido hasta que ese loop esté validado con usuarios reales.
 
 ---
 
-- [ ] **M-024 — Gestión de staff (admins y entrenadores)**
+- [x] **M-024 — Gestión de staff (admins y entrenadores)**
   - **Objetivo:** El admin titular puede agregar y gestionar su equipo.
   - **Criterios de aceptación:**
     - Pantalla `/staff` con lista de usuarios del gimnasio (admins + trainers).
@@ -376,7 +376,7 @@ Todo lo demás es ruido hasta que ese loop esté validado con usuarios reales.
 
 ---
 
-- [ ] **M-025 — Email de alerta de vencimiento (Django email simple)**
+- [x] **M-025 — Email de alerta de vencimiento (Django email simple)**
   - **Incluye:** T-034 simplificado (sin SendGrid, usando SMTP básico o consola)
   - **Objetivo:** Notificación de retención sin complejidad. Un email diario que dice "estos 5 clientes vencen esta semana" vale más que nada.
   - **Criterios de aceptación:**
@@ -389,7 +389,7 @@ Todo lo demás es ruido hasta que ese loop esté validado con usuarios reales.
 
 ---
 
-- [ ] **M-026 — Tarea diaria de actualización de estados**
+- [x] **M-026 — Tarea diaria de actualización de estados**
   - **Incluye:** T-027 simplificado (management command, no Celery)
   - **Objetivo:** Sin esto, una membresía vencida sigue apareciendo como activa hasta que alguien la toca.
   - **Criterios de aceptación:**
@@ -401,7 +401,7 @@ Todo lo demás es ruido hasta que ese loop esté validado con usuarios reales.
 
 ---
 
-- [ ] **M-027 — Sentry + health endpoint + configuración de producción**
+- [x] **M-027 — Sentry + health endpoint + configuración de producción**
   - **Incluye:** T-060 + T-061
   - **Objetivo:** Saber cuándo el sistema falla antes de que lo reporte el piloto.
   - **Criterios de aceptación:**
@@ -415,7 +415,7 @@ Todo lo demás es ruido hasta que ese loop esté validado con usuarios reales.
 
 ---
 
-- [ ] **M-028 — Tests críticos de seguridad y funcionalidad**
+- [x] **M-028 — Tests críticos de seguridad y funcionalidad**
   - **Incluye:** T-057 + T-058 (reducido a los casos más críticos)
   - **Objetivo:** Los bugs que arruinarían un piloto son los de seguridad cross-tenant y los del flujo de cobro.
   - **Criterios de aceptación:**
@@ -428,7 +428,7 @@ Todo lo demás es ruido hasta que ese loop esté validado con usuarios reales.
 
 ---
 
-- [ ] **M-029 — Checklist de onboarding para el piloto**
+- [x] **M-029 — Checklist de onboarding para el piloto**
   - **Incluye:** T-108 simplificado
   - **Objetivo:** Poder hacer el onboarding del primer piloto en < 2 horas sin ayuda técnica del cliente.
   - **Criterios de aceptación:**

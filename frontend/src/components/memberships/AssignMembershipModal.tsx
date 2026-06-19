@@ -6,6 +6,7 @@ import { useActivePlans } from "@/api/plans";
 import { useCreatePayment, PAYMENT_METHODS } from "@/api/payments";
 import { parseApiError } from "@/lib/apiErrors";
 import { toast } from "@/store/toastStore";
+import { localTodayISO } from "@/lib/utils";
 
 type Mode = "assign" | "payment";
 
@@ -36,7 +37,7 @@ const COPY: Record<Mode, { title: string; submit: string; success: string }> = {
 };
 
 function today(): string {
-  return new Date().toISOString().slice(0, 10);
+  return localTodayISO();
 }
 
 function addDays(iso: string, days: number): string {

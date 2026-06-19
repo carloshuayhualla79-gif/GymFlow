@@ -1,4 +1,5 @@
 import type { Payment } from "@/types/activity";
+import { parseDateOnly } from "@/lib/utils";
 
 interface ReceiptInfo {
   gymName?: string | null;
@@ -25,9 +26,11 @@ function fmtDateTime(iso: string): string {
   });
 }
 
+// membership_end_date es una fecha sin hora: parsearla con `new Date(iso)` la
+// trata como medianoche UTC y la muestra un día antes en Lima (UTC-5).
 function fmtDate(iso: string | null): string {
   if (!iso) return "—";
-  return new Date(iso).toLocaleDateString("es-PE", {
+  return parseDateOnly(iso).toLocaleDateString("es-PE", {
     day: "2-digit",
     month: "long",
     year: "numeric",

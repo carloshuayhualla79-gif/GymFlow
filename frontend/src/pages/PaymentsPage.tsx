@@ -9,6 +9,7 @@ import PageHeader from "@/components/ui/PageHeader";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
+import { parseDateOnly } from "@/lib/utils";
 
 const PAGE_SIZE = 15;
 
@@ -25,8 +26,10 @@ const METHOD_COLORS: Record<string, string> = {
   other: "bg-slate-100 text-slate-600",
 };
 
+// membership_end_date es una fecha sin hora: parsearla con `new Date(iso)` la
+// trata como medianoche UTC y la muestra un día antes en Lima (UTC-5).
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString("es-PE", {
+  return parseDateOnly(iso).toLocaleDateString("es-PE", {
     day: "2-digit",
     month: "short",
     year: "numeric",

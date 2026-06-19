@@ -1,4 +1,5 @@
 from django.utils import timezone
+from django.db import transaction
 from django.db.models import Q, Prefetch
 from rest_framework import viewsets, status
 from rest_framework.response import Response
@@ -52,8 +53,9 @@ class ClientViewSet(GymScopedMixin, viewsets.ModelViewSet):
             gym = Gym.objects.get(pk=gym_id)
         except Gym.DoesNotExist:
             raise ValidationError({"gym_id": "Gimnasio no encontrado."})
-        code = generate_client_code(gym)
-        serializer.save(gym=gym, client_code=code)
+        with transaction.atomic():
+            code = generate_client_code(gym)
+            serializer.save(gym=gym, client_code=code)
 
     def destroy(self, request, *args, **kwargs):
         client = self.get_object()
@@ -169,19 +171,20 @@ class ClientImportView(APIView):
                     except Exception:
                         pass
 
-                client_code = generate_client_code(gym)
-                client = Client.objects.create(
-                    gym=gym,
-                    client_code=client_code,
-                    first_name=first_name,
-                    last_name=last_name,
-                    document_type=doc_type,
-                    document_number=doc_number,
-                    birth_date=birth_date,
-                    phone=get("telefono"),
-                    email=get("email"),
-                    notes=get("notas"),
-                )
+                with transaction.atomic():
+                    client_code = generate_client_code(gym)
+                    client = Client.objects.create(
+                        gym=gym,
+                        client_code=client_code,
+                        first_name=first_name,
+                        last_name=last_name,
+                        document_type=doc_type,
+                        document_number=doc_number,
+                        birth_date=birth_date,
+                        phone=get("telefono"),
+                        email=get("email"),
+                        notes=get("notas"),
+                    )
                 created += 1
 
                 # Fecha de inscripción (columna opcional). created_at es
@@ -216,14 +219,14 @@ class ClientImportView(APIView):
                 )
 
                 if not start_date:
-                    start_date = timezone.now().date()
+                    start_date = timezone.localdate()
                 if not end_date:
                     from datetime import timedelta
                     end_date = start_date + timedelta(days=plan.duration_days)
 
                 mem_status = (
                     Membership.Status.EXPIRED
-                    if end_date < timezone.now().date()
+                    if end_date < timezone.localdate()
                     else Membership.Status.ACTIVE
                 )
                 membership = Membership.objects.create(

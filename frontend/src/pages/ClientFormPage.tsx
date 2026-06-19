@@ -11,6 +11,7 @@ import { parseApiError } from "@/lib/apiErrors";
 import AssignMembershipModal from "@/components/memberships/AssignMembershipModal";
 import PageHeader from "@/components/ui/PageHeader";
 import Button from "@/components/ui/Button";
+import { localTodayISO } from "@/lib/utils";
 
 const CLIENT_FIELDS = [
   "first_name", "last_name", "document_type", "document_number",
@@ -92,7 +93,7 @@ export default function ClientFormPage() {
       e.document_number = "El número de documento es obligatorio.";
     if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email))
       e.email = "Email inválido.";
-    if (form.birth_date && form.birth_date > new Date().toISOString().slice(0, 10))
+    if (form.birth_date && form.birth_date > localTodayISO())
       e.birth_date = "La fecha no puede estar en el futuro.";
     setErrors(e);
     return Object.keys(e).length === 0;

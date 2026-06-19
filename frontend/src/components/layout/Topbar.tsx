@@ -20,7 +20,11 @@ export default function Topbar({ onMenuClick }: TopbarProps) {
 
   const isSuperadmin = user?.role === "superadmin";
 
-  const handleExitGym = () => {
+  const handleExitGym = async () => {
+    // Cancela requests en vuelo antes de limpiar: como los queryKeys (ej.
+    // ["dashboard","stats"]) no incluyen el gym_id, una respuesta tardía del
+    // gym anterior podría sobrescribir el caché ya vacío con sus datos.
+    await queryClient.cancelQueries();
     exitGym();
     queryClient.clear(); // descarta datos cacheados del gym anterior
     navigate("/gyms");

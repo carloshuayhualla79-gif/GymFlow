@@ -55,3 +55,14 @@ class GymOnboardSerializer(serializers.Serializer):
         if User.objects.filter(email=value).exists():
             raise serializers.ValidationError("Ya existe un usuario con este email.")
         return value
+
+
+class GymSignupSerializer(GymOnboardSerializer):
+    """Auto-registro público: igual que el onboarding, pero exige aceptar los
+    términos. Lo usa el dueño del gimnasio para darse de alta él mismo."""
+    accept_terms = serializers.BooleanField(write_only=True)
+
+    def validate_accept_terms(self, value):
+        if not value:
+            raise serializers.ValidationError("Debes aceptar los términos y la política de privacidad.")
+        return value

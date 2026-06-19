@@ -174,8 +174,11 @@ export default function LoginPage() {
             </button>
           </form>
 
-          <p className="mt-8 text-center text-xs text-slate-400">
-            ¿Problemas para entrar? Contacta al administrador de tu gimnasio.
+          <p className="mt-8 text-center text-sm text-slate-500">
+            ¿No tienes cuenta?{" "}
+            <Link to="/signup" className="font-medium text-blue-700 hover:text-blue-800">
+              Crea tu gimnasio
+            </Link>
           </p>
 
           <p className="mt-4 text-center text-xs text-slate-400">

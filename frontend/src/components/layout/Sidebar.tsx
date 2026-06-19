@@ -9,6 +9,7 @@ import {
   Building2,
   Wallet,
   Crown,
+  Receipt,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -80,6 +81,12 @@ const NAV_ITEMS: NavItem[] = [
     icon: <Crown size={18} />,
     roles: ["superadmin", "admin", "trainer"],
     gymScoped: true,
+  },
+  {
+    to: "/facturacion",
+    label: "Facturación",
+    icon: <Receipt size={18} />,
+    roles: ["superadmin"],
   },
   {
     to: "/gyms",

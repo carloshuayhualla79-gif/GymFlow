@@ -56,3 +56,30 @@ export function useCheckout() {
     },
   });
 }
+
+// ── Superadmin: facturación de toda la plataforma ─────────────────────────────
+
+export function usePlatformSubscriptions() {
+  return useQuery({
+    queryKey: ["billing", "platform"],
+    queryFn: async () => {
+      const { data } = await api.get<Subscription[]>("/billing/subscriptions/");
+      return data;
+    },
+    staleTime: 30_000,
+  });
+}
+
+/** Activación manual (cobro por Yape/transferencia): activa 1 mes. */
+export function useActivateSubscription() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (gymId: string) => {
+      const { data } = await api.post<Subscription>(`/billing/subscriptions/${gymId}/activate/`, {});
+      return data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["billing", "platform"] });
+    },
+  });
+}

@@ -66,16 +66,12 @@ def test_active_subscription_allows_operations(auth, admin_a, gym_a):
     assert resp.status_code == 200
 
 
-def test_expired_subscription_blocks_operations_with_402(auth, admin_a, gym_a):
+# Gating de cobro DESACTIVADO (cobro manual por ahora): aunque la suscripción
+# esté cancelada, el gimnasio NO se bloquea y puede seguir operando.
+def test_inactive_subscription_no_longer_blocks(auth, admin_a, gym_a):
     _sub(gym_a, status=Subscription.Status.CANCELED)
-    resp = auth(admin_a).get("/api/v1/clients/")
-    assert resp.status_code == 402
-
-
-def test_dashboard_blocked_when_expired(auth, admin_a, gym_a):
-    _sub(gym_a, trial_ends_at=timezone.now() - timedelta(days=30))
-    resp = auth(admin_a).get("/api/v1/dashboard/stats/")
-    assert resp.status_code == 402
+    assert auth(admin_a).get("/api/v1/clients/").status_code == 200
+    assert auth(admin_a).get("/api/v1/dashboard/stats/").status_code == 200
 
 
 def test_superadmin_never_blocked(auth, superadmin):

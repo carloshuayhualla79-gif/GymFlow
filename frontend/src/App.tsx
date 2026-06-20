@@ -4,9 +4,6 @@ import { Loader2 } from "lucide-react";
 import ProtectedRoute from "@/router/ProtectedRoute";
 import AppLayout from "@/components/layout/AppLayout";
 import Toaster from "@/components/ui/Toaster";
-// SubscriptionPage no se carga lazy: el SubscriptionGate del layout (muro de
-// pago) la importa de forma estática, así que ya está en el chunk del layout.
-import SubscriptionPage from "@/pages/SubscriptionPage";
 
 // Cada página se carga bajo demanda (code-splitting por ruta): el login arranca
 // con un bundle mínimo y el resto se descarga solo al navegar a cada pantalla.
@@ -22,9 +19,7 @@ const ExpiringMembershipsPage = lazy(() => import("@/pages/ExpiringMembershipsPa
 const PaymentsPage = lazy(() => import("@/pages/PaymentsPage"));
 const CashReportPage = lazy(() => import("@/pages/CashReportPage"));
 const AttendancePage = lazy(() => import("@/pages/AttendancePage"));
-const StaffPage = lazy(() => import("@/pages/StaffPage"));
 const GymsPage = lazy(() => import("@/pages/GymsPage"));
-const PlatformBillingPage = lazy(() => import("@/pages/PlatformBillingPage"));
 
 function PageFallback() {
   return (
@@ -58,9 +53,6 @@ export default function App() {
               <Route path="/payments" element={<PaymentsPage />} />
               <Route path="/cash" element={<CashReportPage />} />
               <Route path="/attendance" element={<AttendancePage />} />
-              <Route path="/staff" element={<StaffPage />} />
-              <Route path="/suscripcion" element={<SubscriptionPage />} />
-              <Route path="/facturacion" element={<PlatformBillingPage />} />
               <Route path="/gyms" element={<GymsPage />} />
             </Route>
           </Route>

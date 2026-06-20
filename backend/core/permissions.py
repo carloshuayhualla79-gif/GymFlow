@@ -12,27 +12,18 @@ class SubscriptionInactive(APIException):
 
 class HasActiveSubscription(BasePermission):
     """
-    Bloquea los endpoints operativos si la suscripción del gimnasio no está
-    vigente (trial vencido / impago tras la gracia). El superadmin (dueño de la
-    plataforma) nunca se bloquea. Gyms sin suscripción registrada tampoco se
-    bloquean (compatibilidad), pero el acceso les crea una en `_get_gym_subscription`.
+    Gating de suscripción DESACTIVADO por ahora: el cobro a los gimnasios se
+    hace de forma manual (fuera de la app), así que ningún gimnasio se bloquea.
+
+    Se mantiene la clase (y el módulo `apps.billing`) para poder reactivar el
+    muro de pago en el futuro sin tocar los viewsets: bastaría con restaurar la
+    lógica que valida `Subscription.is_usable` y lanzar `SubscriptionInactive`.
     """
     def has_permission(self, request, view):
         user = getattr(request, "user", None)
         if not user or not user.is_authenticated:
             return False
-        if user.role == "superadmin":
-            return True
-        gym_id = getattr(user, "gym_id", None)
-        if not gym_id:
-            return True  # no hay gym que cobrar
-        from apps.billing.models import Subscription
-        sub = Subscription.objects.filter(gym_id=gym_id).only(
-            "status", "trial_ends_at", "current_period_end"
-        ).first()
-        if sub is None or sub.is_usable:
-            return True
-        raise SubscriptionInactive()
+        return True
 
 
 class IsSuperAdmin(BasePermission):

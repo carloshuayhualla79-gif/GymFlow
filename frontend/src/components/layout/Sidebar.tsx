@@ -5,11 +5,8 @@ import {
   CreditCard,
   CheckSquare,
   Dumbbell,
-  UserCog,
   Building2,
   Wallet,
-  Crown,
-  Receipt,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -67,26 +64,6 @@ const NAV_ITEMS: NavItem[] = [
     icon: <CheckSquare size={18} />,
     roles: ["superadmin", "admin", "trainer"],
     gymScoped: true,
-  },
-  {
-    to: "/staff",
-    label: "Staff",
-    icon: <UserCog size={18} />,
-    roles: ["superadmin", "admin"],
-    gymScoped: true,
-  },
-  {
-    to: "/suscripcion",
-    label: "Suscripción",
-    icon: <Crown size={18} />,
-    roles: ["superadmin", "admin", "trainer"],
-    gymScoped: true,
-  },
-  {
-    to: "/facturacion",
-    label: "Facturación",
-    icon: <Receipt size={18} />,
-    roles: ["superadmin"],
   },
   {
     to: "/gyms",

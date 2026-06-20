@@ -153,7 +153,14 @@ class GymViewSet(
                 status=status.HTTP_404_NOT_FOUND,
             )
 
-        new_password = generate_password()
+        custom_password = (request.data.get("new_password") or "").strip()
+        if custom_password and len(custom_password) < 8:
+            return Response(
+                {"detail": "La contraseña debe tener al menos 8 caracteres."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        new_password = custom_password or generate_password()
         admin.set_password(new_password)
         admin.save(update_fields=["password"])
         logger.info(

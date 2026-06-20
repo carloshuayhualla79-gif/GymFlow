@@ -142,6 +142,23 @@ def test_superadmin_resets_gym_admin_password(auth, superadmin, gym_a, admin_a):
     assert not admin_a.check_password("pass1234")  # la anterior ya no sirve
 
 
+def test_superadmin_sets_custom_admin_password(auth, superadmin, gym_a, admin_a):
+    resp = auth(superadmin).post(_reset_url(gym_a.id), {"new_password": "miClaveElegida1"}, format="json")
+    assert resp.status_code == 200
+    assert resp.data["new_password"] == "miClaveElegida1"
+
+    admin_a.refresh_from_db()
+    assert admin_a.check_password("miClaveElegida1")
+
+
+def test_custom_admin_password_too_short_rejected(auth, superadmin, gym_a, admin_a):
+    resp = auth(superadmin).post(_reset_url(gym_a.id), {"new_password": "corta"}, format="json")
+    assert resp.status_code == 400
+
+    admin_a.refresh_from_db()
+    assert admin_a.check_password("pass1234")  # no se tocó
+
+
 def test_reset_password_404_when_gym_has_no_admin(auth, superadmin, gym_b):
     resp = auth(superadmin).post(_reset_url(gym_b.id))
     assert resp.status_code == 404

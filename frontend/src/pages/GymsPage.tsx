@@ -216,11 +216,20 @@ function ResetPasswordForm({ gym, onClose }: { gym: Gym; onClose: () => void }) 
   const resetMutation = useResetAdminPassword();
   const [result, setResult] = useState<ResetAdminPasswordResult | null>(null);
   const [error, setError] = useState("");
+  const [useCustom, setUseCustom] = useState(false);
+  const [customPassword, setCustomPassword] = useState("");
 
   async function handleReset() {
     setError("");
+    if (useCustom && customPassword.length < 8) {
+      setError("La contraseña debe tener al menos 8 caracteres.");
+      return;
+    }
     try {
-      const data = await resetMutation.mutateAsync(gym.id);
+      const data = await resetMutation.mutateAsync({
+        gymId: gym.id,
+        newPassword: useCustom ? customPassword : undefined,
+      });
       setResult(data);
     } catch (err) {
       const { general } = parseApiError(err);
@@ -262,7 +271,7 @@ function ResetPasswordForm({ gym, onClose }: { gym: Gym; onClose: () => void }) 
         <AlertTriangle size={18} className="shrink-0 mt-0.5 text-amber-500" />
         <div>
           <p className="font-medium">
-            Se generará una contraseña nueva para el administrador de {gym.name}.
+            Se restablecerá la contraseña del administrador de {gym.name}.
           </p>
           <p className="mt-1 text-amber-700/90">
             La contraseña actual dejará de funcionar de inmediato. Tendrás que
@@ -270,6 +279,42 @@ function ResetPasswordForm({ gym, onClose }: { gym: Gym; onClose: () => void }) 
           </p>
         </div>
       </div>
+
+      <div className="flex rounded-xl border border-slate-200 overflow-hidden text-sm font-medium">
+        <button
+          type="button"
+          onClick={() => setUseCustom(false)}
+          className={`flex-1 py-2 transition-colors ${
+            !useCustom ? "bg-blue-600 text-white" : "bg-white text-slate-600 hover:bg-slate-50"
+          }`}
+        >
+          Generar al azar
+        </button>
+        <button
+          type="button"
+          onClick={() => setUseCustom(true)}
+          className={`flex-1 py-2 transition-colors ${
+            useCustom ? "bg-blue-600 text-white" : "bg-white text-slate-600 hover:bg-slate-50"
+          }`}
+        >
+          Elegir yo la clave
+        </button>
+      </div>
+
+      {useCustom && (
+        <div>
+          <label className="block text-sm font-medium text-slate-700 mb-1">
+            Contraseña nueva <span className="text-red-500">*</span>
+          </label>
+          <input
+            className={inp(!!error)}
+            value={customPassword}
+            onChange={(e) => setCustomPassword(e.target.value)}
+            placeholder="Mínimo 8 caracteres"
+            autoFocus
+          />
+        </div>
+      )}
 
       {error && (
         <div className="flex items-start gap-2 bg-red-50 border border-red-100 text-red-700 px-3.5 py-2.5 rounded-lg text-sm">
@@ -285,7 +330,7 @@ function ResetPasswordForm({ gym, onClose }: { gym: Gym; onClose: () => void }) 
           loading={resetMutation.isPending}
           icon={<KeyRound size={15} />}
         >
-          {resetMutation.isPending ? "Generando…" : "Generar contraseña"}
+          {resetMutation.isPending ? "Restableciendo…" : "Restablecer contraseña"}
         </Button>
       </div>
     </div>

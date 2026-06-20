@@ -70,9 +70,10 @@ export interface ResetAdminPasswordResult {
 
 export function useResetAdminPassword() {
   return useMutation({
-    mutationFn: async (gymId: string) => {
+    mutationFn: async ({ gymId, newPassword }: { gymId: string; newPassword?: string }) => {
       const { data } = await api.post<ResetAdminPasswordResult>(
-        `/gyms/${gymId}/reset-admin-password/`
+        `/gyms/${gymId}/reset-admin-password/`,
+        newPassword ? { new_password: newPassword } : {}
       );
       return data;
     },

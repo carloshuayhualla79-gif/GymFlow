@@ -8,9 +8,7 @@ import {
   Loader2,
   AlertTriangle,
   RefreshCw,
-  Receipt,
 } from "lucide-react";
-import { downloadReceipt } from "@/lib/receipt";
 import { useClient } from "@/api/clients";
 import { useClientAttendances, useClientPayments } from "@/api/activity";
 import { PAYMENT_METHODS } from "@/api/payments";
@@ -58,7 +56,6 @@ export default function ClientProfilePage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const role = useAuthStore((s) => s.user?.role ?? "trainer");
-  const gymName = useAuthStore((s) => s.user?.gym_name);
   const isAdmin = role === "admin" || role === "superadmin";
 
   const [membershipOpen, setMembershipOpen] = useState(false);
@@ -255,28 +252,13 @@ export default function ClientProfilePage() {
                         <span className="text-slate-400 ml-2">{p.plan_name}</span>
                       )}
                     </div>
-                    <div className="flex items-center gap-3">
-                      <div className="text-right">
-                        <span className="text-xs text-slate-500">
-                          {METHOD_LABELS[p.method] ?? p.method}
-                        </span>
-                        <p className="text-xs text-slate-400">
-                          {formatDate(p.created_at)}
-                        </p>
-                      </div>
-                      <button
-                        onClick={() =>
-                          downloadReceipt(p, {
-                            gymName,
-                            clientName: client.full_name,
-                            clientDoc: `${client.document_type.toUpperCase()} ${client.document_number}`,
-                          })
-                        }
-                        title="Descargar recibo"
-                        className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                      >
-                        <Receipt size={15} />
-                      </button>
+                    <div className="text-right">
+                      <span className="text-xs text-slate-500">
+                        {METHOD_LABELS[p.method] ?? p.method}
+                      </span>
+                      <p className="text-xs text-slate-400">
+                        {formatDate(p.created_at)}
+                      </p>
                     </div>
                   </li>
                 ))}

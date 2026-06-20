@@ -138,6 +138,40 @@ def test_superadmin_with_gym_id_only_sees_that_gym(auth, superadmin, gym_a, gym_
     assert resp.data["count"] == 1  # solo el gym A, aunque filtre por estado
 
 
+# ── Eliminar todos los clientes (siempre exige gym en contexto) ───────────────
+DELETE_ALL_URL = "/api/v1/clients/delete-all/"
+
+
+def test_admin_deletes_all_clients_of_own_gym(auth, admin_a, gym_a, make_client):
+    make_client(gym_a)
+    make_client(gym_a)
+    resp = auth(admin_a).delete(DELETE_ALL_URL)
+    assert resp.status_code == 200
+    assert resp.data["deleted"] == 2
+    assert auth(admin_a).get(CLIENTS_URL).data["count"] == 0
+
+
+def test_superadmin_without_gym_cannot_delete_all(auth, superadmin, gym_a, gym_b, make_client):
+    make_client(gym_a)
+    make_client(gym_b)
+    resp = auth(superadmin).delete(DELETE_ALL_URL)
+    assert resp.status_code == 400  # exige seleccionar un gym, no borra nada masivo
+    # Ningún cliente fue tocado.
+    from apps.clients.models import Client
+    assert Client.objects.filter(deleted_at__isnull=True).count() == 2
+
+
+def test_superadmin_with_gym_only_deletes_that_gym(auth, superadmin, gym_a, gym_b, make_client):
+    make_client(gym_a)
+    make_client(gym_b)
+    # gym_id como query param, igual que lo inyecta el frontend (axios).
+    resp = auth(superadmin).delete(f"{DELETE_ALL_URL}?gym_id={gym_a.id}")
+    assert resp.status_code == 200
+    assert resp.data["deleted"] == 1  # solo el gym A
+    from apps.clients.models import Client
+    assert Client.objects.filter(gym=gym_b, deleted_at__isnull=True).count() == 1
+
+
 # ── Importación desde Excel ───────────────────────────────────────────────────
 def test_import_creates_payment_dated_at_start(auth, admin_a):
     # Fecha PASADA (3 meses atrás): el pago debe quedar fechado ahí, no hoy,

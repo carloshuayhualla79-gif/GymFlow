@@ -92,22 +92,19 @@ class ClientDeleteAllView(APIView):
     permission_classes = [IsAuthenticated, IsGymAdmin, HasActiveSubscription]
 
     def delete(self, request):
-        user = request.user
+        # Siempre se exige un gimnasio en contexto: ni siquiera el superadmin
+        # puede borrar clientes de TODOS los gimnasios de un solo golpe. Debe
+        # "entrar" a un gym (gym_id en el token o en la query) para vaciarlo.
         gym_id = resolve_gym_id(request)
+        if not gym_id:
+            return Response(
+                {"error": "Selecciona un gimnasio antes de eliminar sus clientes."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
-        qs = Client.objects.filter(deleted_at__isnull=True)
-        if user.role == "superadmin" and not gym_id:
-            # Superadmin sin gym_id → elimina todos los clientes de todos los gyms
-            pass
-        elif gym_id:
-            qs = qs.filter(gym_id=gym_id)
-        else:
-            return Response({"error": "Se requiere gym_id."}, status=status.HTTP_400_BAD_REQUEST)
-
-        affected_gym_ids = list(qs.values_list("gym_id", flat=True).distinct())
+        qs = Client.objects.filter(deleted_at__isnull=True, gym_id=gym_id)
         updated = qs.update(deleted_at=timezone.now(), status=Client.Status.INACTIVE)
-        for affected_gym_id in affected_gym_ids:
-            DashboardService.invalidate_cache(affected_gym_id)
+        DashboardService.invalidate_cache(gym_id)
         return Response({"deleted": updated}, status=status.HTTP_200_OK)
 
 

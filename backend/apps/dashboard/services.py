@@ -89,12 +89,17 @@ class DashboardService:
             gym_id=gym_id, check_in_time__date=today
         ).count()
 
-        expiring_soon_count = Membership.objects.filter(
-            gym_id=gym_id,
-            status=Membership.Status.ACTIVE,
-            end_date__gte=today,
-            end_date__lte=expiry_cutoff,
-        ).count()
+        expiring_soon_count = (
+            Membership.objects.filter(
+                gym_id=gym_id,
+                status=Membership.Status.ACTIVE,
+                end_date__gte=today,
+                end_date__lte=expiry_cutoff,
+            )
+            .values("client_id")
+            .distinct()
+            .count()  # clientes distintos, no membresías (evita duplicados)
+        )
 
         payments_today = (
             Payment.objects.filter(
@@ -228,6 +233,10 @@ class DashboardService:
         at_risk_cutoff = today - timedelta(days=14)
 
         alerts = []
+        # Un cliente con varias membresías solo debe generar UNA alerta de
+        # vencimiento (la más próxima). Lo recorremos ordenado por end_date y
+        # nos quedamos con la primera membresía de cada cliente.
+        seen_clients = set()
 
         # HIGH: expiring today or tomorrow
         urgent = Membership.objects.filter(
@@ -238,6 +247,9 @@ class DashboardService:
         ).select_related("client").order_by("end_date")
 
         for m in urgent:
+            if m.client_id in seen_clients:
+                continue
+            seen_clients.add(m.client_id)
             days_left = (m.end_date - today).days
             label = "hoy" if days_left == 0 else "mañana"
             alerts.append({
@@ -256,6 +268,9 @@ class DashboardService:
         ).select_related("client").order_by("end_date")
 
         for m in soon:
+            if m.client_id in seen_clients:
+                continue
+            seen_clients.add(m.client_id)
             days_left = (m.end_date - today).days
             alerts.append({
                 "type": "expiring_soon",

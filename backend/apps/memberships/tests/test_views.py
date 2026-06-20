@@ -55,6 +55,38 @@ def test_admin_assigns_membership(auth, admin_a, gym_a, make_client, make_plan):
     assert Membership.objects.filter(client=client, status="active").count() == 1
 
 
+def test_assigning_membership_supersedes_previous_active(auth, admin_a, gym_a, make_client, make_plan):
+    """Renovar/reasignar deja al cliente con UNA sola membresía activa."""
+    from apps.memberships.models import Membership
+    client = make_client(gym_a)
+    plan = make_plan(gym_a, duration_days=30)
+    # Primera asignación
+    auth(admin_a).post(
+        MEMBERSHIPS_URL,
+        {"client_id": str(client.id), "plan_id": str(plan.id), "start_date": str(date.today())},
+        format="json",
+    )
+    # Segunda asignación (renovación): la anterior debe quedar vencida
+    auth(admin_a).post(
+        MEMBERSHIPS_URL,
+        {"client_id": str(client.id), "plan_id": str(plan.id), "start_date": str(date.today())},
+        format="json",
+    )
+    assert Membership.objects.filter(client=client, status="active").count() == 1
+    assert Membership.objects.filter(client=client, status="expired").count() == 1
+
+
+def test_expiring_dedupes_by_client(auth, admin_a, gym_a, make_client, make_plan, make_membership):
+    """Un cliente con varias membresías vigentes aparece una sola vez."""
+    plan = make_plan(gym_a)
+    client = make_client(gym_a, document_number="9")
+    make_membership(client, plan, start=date.today() - timedelta(days=27), days=30)  # vence en 3
+    make_membership(client, plan, start=date.today() - timedelta(days=28), days=30)  # vence en 2
+    resp = auth(admin_a).get(EXPIRING_URL)
+    assert resp.status_code == 200
+    assert len(resp.data) == 1  # no duplicado
+
+
 def test_trainer_cannot_assign_membership(auth, trainer_a, gym_a, make_client, make_plan):
     client = make_client(gym_a)
     plan = make_plan(gym_a)

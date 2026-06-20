@@ -112,5 +112,15 @@ class MembershipViewSet(GymScopedMixin, viewsets.ModelViewSet):
             status=Membership.Status.ACTIVE,
             end_date__range=(today, cutoff),
         ).order_by("end_date")  # los que vencen primero, arriba
-        serializer = self.get_serializer(qs, many=True)
+
+        # Un cliente solo aparece una vez (su membresía más próxima a vencer),
+        # aunque tenga varias activas por datos antiguos.
+        seen, unique = set(), []
+        for m in qs:
+            if m.client_id in seen:
+                continue
+            seen.add(m.client_id)
+            unique.append(m)
+
+        serializer = self.get_serializer(unique, many=True)
         return Response(serializer.data)

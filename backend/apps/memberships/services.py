@@ -14,6 +14,13 @@ class MembershipService:
         if start_date is None:
             start_date = timezone.localdate()
         end_date = start_date + timedelta(days=plan.duration_days)
+        # Un cliente solo puede tener UNA membresía vigente a la vez. Al asignar/
+        # renovar, la anterior activa o congelada se da por vencida (sustituida),
+        # para no acumular membresías duplicadas en alertas y "por vencer".
+        Membership.objects.filter(
+            client=client,
+            status__in=[Membership.Status.ACTIVE, Membership.Status.FROZEN],
+        ).update(status=Membership.Status.EXPIRED, frozen_at=None)
         return Membership.objects.create(
             gym=client.gym,
             client=client,

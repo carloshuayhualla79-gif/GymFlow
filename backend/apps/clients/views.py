@@ -91,6 +91,12 @@ class ClientViewSet(GymScopedMixin, viewsets.ModelViewSet):
         client.deleted_at = timezone.now()
         client.status = Client.Status.INACTIVE
         client.save(update_fields=["deleted_at", "status"])
+        # Sin esto, la membresía del cliente borrado queda "activa" en la BD
+        # para siempre y sigue apareciendo en alertas y "por vencer".
+        Membership.objects.filter(
+            client=client,
+            status__in=[Membership.Status.ACTIVE, Membership.Status.FROZEN],
+        ).update(status=Membership.Status.CANCELLED, frozen_at=None)
         DashboardService.invalidate_cache(client.gym_id)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -111,7 +117,12 @@ class ClientDeleteAllView(APIView):
             )
 
         qs = Client.objects.filter(deleted_at__isnull=True, gym_id=gym_id)
+        client_ids = list(qs.values_list("id", flat=True))
         updated = qs.update(deleted_at=timezone.now(), status=Client.Status.INACTIVE)
+        Membership.objects.filter(
+            client_id__in=client_ids,
+            status__in=[Membership.Status.ACTIVE, Membership.Status.FROZEN],
+        ).update(status=Membership.Status.CANCELLED, frozen_at=None)
         DashboardService.invalidate_cache(gym_id)
         return Response({"deleted": updated}, status=status.HTTP_200_OK)
 

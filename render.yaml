@@ -12,6 +12,7 @@ services:
       python manage.py create_superadmin &&
       python manage.py seed_billing &&
       python manage.py dedupe_active_memberships &&
+      python manage.py cancel_orphaned_memberships &&
       python manage.py find_duplicate_clients
     startCommand: gunicorn config.wsgi:application --workers 2 --timeout 120 --bind 0.0.0.0:$PORT
     healthCheckPath: /health/
@@ -67,6 +68,7 @@ services:
     startCommand: >
       python manage.py update_membership_statuses &&
       python manage.py dedupe_active_memberships &&
+      python manage.py cancel_orphaned_memberships &&
       python manage.py send_expiry_alerts
     envVars:
       - key: DJANGO_SETTINGS_MODULE

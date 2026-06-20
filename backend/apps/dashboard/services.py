@@ -95,6 +95,7 @@ class DashboardService:
                 status=Membership.Status.ACTIVE,
                 end_date__gte=today,
                 end_date__lte=expiry_cutoff,
+                client__deleted_at__isnull=True,
             )
             .values("client_id")
             .distinct()
@@ -244,6 +245,7 @@ class DashboardService:
             status=Membership.Status.ACTIVE,
             end_date__gte=today,
             end_date__lte=tomorrow,
+            client__deleted_at__isnull=True,
         ).select_related("client").order_by("end_date")
 
         for m in urgent:
@@ -265,6 +267,7 @@ class DashboardService:
             status=Membership.Status.ACTIVE,
             end_date__gt=tomorrow,
             end_date__lte=week_out,
+            client__deleted_at__isnull=True,
         ).select_related("client").order_by("end_date")
 
         for m in soon:

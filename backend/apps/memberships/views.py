@@ -111,6 +111,7 @@ class MembershipViewSet(GymScopedMixin, viewsets.ModelViewSet):
         qs = self.get_queryset().filter(
             status=Membership.Status.ACTIVE,
             end_date__range=(today, cutoff),
+            client__deleted_at__isnull=True,
         ).order_by("end_date")  # los que vencen primero, arriba
 
         # Un cliente solo aparece una vez (su membresía más próxima a vencer),

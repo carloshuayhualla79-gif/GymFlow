@@ -87,6 +87,21 @@ def test_expiring_dedupes_by_client(auth, admin_a, gym_a, make_client, make_plan
     assert len(resp.data) == 1  # no duplicado
 
 
+def test_expiring_excludes_deleted_client(auth, admin_a, gym_a, make_client, make_plan, make_membership):
+    """Una membresía con status='active' que quedó huérfana (cliente borrado
+    sin que la membresía se cancelara) no debe aparecer en 'por vencer'."""
+    from django.utils import timezone
+    plan = make_plan(gym_a)
+    client = make_client(gym_a, document_number="77")
+    make_membership(client, plan, start=date.today() - timedelta(days=27), days=30)  # vence en 3
+    client.deleted_at = timezone.now()
+    client.save(update_fields=["deleted_at"])
+
+    resp = auth(admin_a).get(EXPIRING_URL)
+    assert resp.status_code == 200
+    assert len(resp.data) == 0
+
+
 def test_trainer_cannot_assign_membership(auth, trainer_a, gym_a, make_client, make_plan):
     client = make_client(gym_a)
     plan = make_plan(gym_a)

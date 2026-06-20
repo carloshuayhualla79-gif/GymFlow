@@ -118,6 +118,30 @@ def test_superadmin_delete_is_soft(auth, superadmin, admin_a, gym_a, make_client
     assert auth(admin_a).get(CLIENTS_URL).data["count"] == 0
 
 
+def test_delete_client_cancels_active_membership(auth, superadmin, gym_a, make_client, make_plan, make_membership):
+    """Borrar un cliente no debe dejar su membresía 'activa' para siempre:
+    si no se cancela, sigue apareciendo en alertas y 'por vencer'."""
+    from apps.memberships.models import Membership
+    client = make_client(gym_a)
+    plan = make_plan(gym_a)
+    membership = make_membership(client, plan)
+    resp = auth(superadmin).delete(f"{detail_url(client.id)}?gym_id={gym_a.id}")
+    assert resp.status_code == 204
+    membership.refresh_from_db()
+    assert membership.status == Membership.Status.CANCELLED
+
+
+def test_delete_all_cancels_active_memberships(auth, superadmin, gym_a, make_client, make_plan, make_membership):
+    from apps.memberships.models import Membership
+    client = make_client(gym_a)
+    plan = make_plan(gym_a)
+    membership = make_membership(client, plan)
+    resp = auth(superadmin).delete(f"{CLIENTS_URL}delete-all/?gym_id={gym_a.id}")
+    assert resp.status_code == 200
+    membership.refresh_from_db()
+    assert membership.status == Membership.Status.CANCELLED
+
+
 def test_gym_admin_cannot_delete_client(auth, admin_a, gym_a, make_client):
     c = make_client(gym_a)
     resp = auth(admin_a).delete(detail_url(c.id))

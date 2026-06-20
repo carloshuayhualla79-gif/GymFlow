@@ -62,3 +62,19 @@ export function useDeleteGym() {
     onSuccess: () => qc.invalidateQueries({ queryKey: gymKeys.all }),
   });
 }
+
+export interface ResetAdminPasswordResult {
+  admin: { full_name: string; email: string };
+  new_password: string;
+}
+
+export function useResetAdminPassword() {
+  return useMutation({
+    mutationFn: async (gymId: string) => {
+      const { data } = await api.post<ResetAdminPasswordResult>(
+        `/gyms/${gymId}/reset-admin-password/`
+      );
+      return data;
+    },
+  });
+}

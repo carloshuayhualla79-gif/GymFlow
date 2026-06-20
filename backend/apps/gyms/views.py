@@ -1,4 +1,5 @@
 import logging
+import secrets
 
 from django.db import transaction
 from django.db.models import Count, Q
@@ -14,6 +15,14 @@ from .models import Gym
 from .serializers import GymSerializer, GymOnboardSerializer
 
 logger = logging.getLogger(__name__)
+
+# Alfabeto sin caracteres ambiguos (0/O, 1/l/I) para que la contraseña generada
+# sea fácil de dictar/copiar al entregarla al admin del gimnasio.
+_PWD_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789"
+
+
+def generate_password(length: int = 10) -> str:
+    return "".join(secrets.choice(_PWD_ALPHABET) for _ in range(length))
 
 
 class GymViewSet(
@@ -117,4 +126,43 @@ class GymViewSet(
                 },
             },
             status=status.HTTP_201_CREATED,
+        )
+
+    @action(detail=True, methods=["post"], url_path="reset-admin-password")
+    def reset_admin_password(self, request, pk=None):
+        """
+        Restablece la contraseña del administrador del gimnasio y devuelve la
+        nueva clave para entregarla a mano (no se envía por correo). Solo
+        superadmin. Si hay varios admins, actúa sobre el más antiguo (el dueño
+        creado en el alta).
+        """
+        gym = self.get_object()
+        admin = (
+            User.objects.filter(
+                gym=gym,
+                role=User.Role.ADMIN,
+                is_active=True,
+                deleted_at__isnull=True,
+            )
+            .order_by("date_joined")
+            .first()
+        )
+        if not admin:
+            return Response(
+                {"detail": "Este gimnasio no tiene un administrador activo."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        new_password = generate_password()
+        admin.set_password(new_password)
+        admin.save(update_fields=["password"])
+        logger.info(
+            "Contraseña del admin %s restablecida por %s", admin.email, request.user.email
+        )
+        return Response(
+            {
+                "admin": {"full_name": admin.get_full_name(), "email": admin.email},
+                "new_password": new_password,
+            },
+            status=status.HTTP_200_OK,
         )

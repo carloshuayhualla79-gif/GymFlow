@@ -206,11 +206,12 @@ export default function ClientFormPage() {
               className={inputCls(!!errors.phone)}
             />
           </Field>
-          <Field label="Email" error={errors.email}>
+          <Field label="Email (opcional)" error={errors.email}>
             <input
               type="email"
               value={form.email}
               onChange={(e) => setField("email", e.target.value)}
+              placeholder="Opcional"
               className={inputCls(!!errors.email)}
             />
           </Field>

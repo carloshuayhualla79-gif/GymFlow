@@ -122,3 +122,35 @@ def test_superadmin_lists_all_gyms_with_counts(auth, superadmin, gym_a, gym_b, m
     by_name = {g["name"]: g for g in results}
     assert by_name["Gym A"]["client_count"] == 2
     assert by_name["Gym B"]["client_count"] == 0
+
+
+# ── Restablecer contraseña del admin (superadmin, sin correo) ─────────────────
+
+def _reset_url(gym_id):
+    return f"{GYMS_URL}{gym_id}/reset-admin-password/"
+
+
+def test_superadmin_resets_gym_admin_password(auth, superadmin, gym_a, admin_a):
+    resp = auth(superadmin).post(_reset_url(gym_a.id))
+    assert resp.status_code == 200
+    new_password = resp.data["new_password"]
+    assert new_password and len(new_password) >= 8
+    assert resp.data["admin"]["email"] == admin_a.email
+
+    admin_a.refresh_from_db()
+    assert admin_a.check_password(new_password)
+    assert not admin_a.check_password("pass1234")  # la anterior ya no sirve
+
+
+def test_reset_password_404_when_gym_has_no_admin(auth, superadmin, gym_b):
+    resp = auth(superadmin).post(_reset_url(gym_b.id))
+    assert resp.status_code == 404
+
+
+def test_gym_admin_cannot_reset_password(auth, admin_a, gym_a):
+    resp = auth(admin_a).post(_reset_url(gym_a.id))
+    assert resp.status_code == 403
+
+
+def test_reset_password_requires_auth(api_client, gym_a):
+    assert api_client.post(_reset_url(gym_a.id)).status_code == 401

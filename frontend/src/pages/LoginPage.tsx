@@ -128,16 +128,10 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <div className="flex items-center justify-between mb-1.5">
+              <div className="mb-1.5">
                 <label className="block text-sm font-medium text-slate-700">
                   Contraseña
                 </label>
-                <Link
-                  to="/forgot-password"
-                  className="text-xs font-medium text-blue-700 hover:text-blue-800"
-                >
-                  ¿Olvidaste tu contraseña?
-                </Link>
               </div>
               <input
                 type="password"
@@ -174,14 +168,7 @@ export default function LoginPage() {
             </button>
           </form>
 
-          <p className="mt-8 text-center text-sm text-slate-500">
-            ¿No tienes cuenta?{" "}
-            <Link to="/signup" className="font-medium text-blue-700 hover:text-blue-800">
-              Crea tu gimnasio
-            </Link>
-          </p>
-
-          <p className="mt-4 text-center text-xs text-slate-400">
+          <p className="mt-8 text-center text-xs text-slate-400">
             <Link to="/privacidad" className="hover:text-slate-600">Privacidad</Link>
             <span className="mx-2 text-slate-300">·</span>
             <Link to="/terminos" className="hover:text-slate-600">Términos</Link>

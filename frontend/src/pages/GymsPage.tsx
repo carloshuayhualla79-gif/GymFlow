@@ -13,11 +13,20 @@ import {
   Check,
   LogIn,
   Trash2,
+  KeyRound,
 } from "lucide-react";
 import Modal from "@/components/ui/Modal";
 import PageHeader from "@/components/ui/PageHeader";
 import Button from "@/components/ui/Button";
-import { useGyms, useOnboardGym, useDeleteGym, type Gym, type OnboardResult } from "@/api/gyms";
+import {
+  useGyms,
+  useOnboardGym,
+  useDeleteGym,
+  useResetAdminPassword,
+  type Gym,
+  type OnboardResult,
+  type ResetAdminPasswordResult,
+} from "@/api/gyms";
 import { useGymContext } from "@/store/gymContext";
 import { parseApiError } from "@/lib/apiErrors";
 import { toast } from "@/store/toastStore";
@@ -38,6 +47,7 @@ export default function GymsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [created, setCreated] = useState<OnboardResult | null>(null);
   const [toDelete, setToDelete] = useState<Gym | null>(null);
+  const [toReset, setToReset] = useState<Gym | null>(null);
   const enterGym = useGymContext((s) => s.enterGym);
   const activeGym = useGymContext((s) => s.activeGym);
   const exitGym = useGymContext((s) => s.exitGym);
@@ -128,6 +138,13 @@ export default function GymsPage() {
                   Administrar
                 </button>
                 <button
+                  onClick={() => setToReset(g)}
+                  title="Restablecer contraseña del admin"
+                  className="flex items-center justify-center border border-slate-300 text-slate-400 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 p-2 rounded-lg transition-colors"
+                >
+                  <KeyRound size={16} />
+                </button>
+                <button
                   onClick={() => setToDelete(g)}
                   title="Eliminar gimnasio"
                   className="flex items-center justify-center border border-slate-300 text-slate-400 hover:border-red-300 hover:bg-red-50 hover:text-red-600 p-2 rounded-lg transition-colors"
@@ -177,6 +194,100 @@ export default function GymsPage() {
           />
         )}
       </Modal>
+
+      {/* Modal de restablecer contraseña del admin */}
+      <Modal
+        open={!!toReset}
+        onClose={() => setToReset(null)}
+        title="Restablecer contraseña del admin"
+        icon={<KeyRound size={18} className="text-blue-600" />}
+      >
+        {toReset && (
+          <ResetPasswordForm gym={toReset} onClose={() => setToReset(null)} />
+        )}
+      </Modal>
+    </div>
+  );
+}
+
+// ── Restablecer contraseña del admin ──────────────────────────
+
+function ResetPasswordForm({ gym, onClose }: { gym: Gym; onClose: () => void }) {
+  const resetMutation = useResetAdminPassword();
+  const [result, setResult] = useState<ResetAdminPasswordResult | null>(null);
+  const [error, setError] = useState("");
+
+  async function handleReset() {
+    setError("");
+    try {
+      const data = await resetMutation.mutateAsync(gym.id);
+      setResult(data);
+    } catch (err) {
+      const { general } = parseApiError(err);
+      setError(general);
+    }
+  }
+
+  if (result) {
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center gap-3 bg-emerald-50 border border-emerald-200 rounded-xl p-3.5">
+          <CheckCircle2 size={22} className="text-emerald-600 shrink-0" />
+          <p className="text-sm text-emerald-800">
+            Contraseña restablecida. Entrega esta clave a{" "}
+            <strong>{result.admin.full_name}</strong> para que ingrese.
+          </p>
+        </div>
+
+        <div className="bg-slate-50 border border-slate-200 rounded-xl divide-y divide-slate-200">
+          <CredRow label="Email (usuario)" value={result.admin.email} copyable />
+          <CredRow label="Contraseña nueva" value={result.new_password} copyable />
+        </div>
+
+        <p className="text-xs text-slate-400">
+          Por seguridad no se vuelve a mostrar (ni se envía por correo): cópiala
+          ahora. La contraseña anterior dejó de funcionar.
+        </p>
+
+        <Button onClick={onClose} className="w-full py-2.5">
+          Entendido
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-start gap-2.5 bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-sm text-amber-800">
+        <AlertTriangle size={18} className="shrink-0 mt-0.5 text-amber-500" />
+        <div>
+          <p className="font-medium">
+            Se generará una contraseña nueva para el administrador de {gym.name}.
+          </p>
+          <p className="mt-1 text-amber-700/90">
+            La contraseña actual dejará de funcionar de inmediato. Tendrás que
+            entregar la nueva clave al administrador.
+          </p>
+        </div>
+      </div>
+
+      {error && (
+        <div className="flex items-start gap-2 bg-red-50 border border-red-100 text-red-700 px-3.5 py-2.5 rounded-lg text-sm">
+          <AlertCircle size={16} className="shrink-0 mt-0.5" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      <div className="flex justify-end gap-2">
+        <Button variant="ghost" onClick={onClose}>Cancelar</Button>
+        <Button
+          onClick={handleReset}
+          loading={resetMutation.isPending}
+          icon={<KeyRound size={15} />}
+        >
+          {resetMutation.isPending ? "Generando…" : "Generar contraseña"}
+        </Button>
+      </div>
     </div>
   );
 }

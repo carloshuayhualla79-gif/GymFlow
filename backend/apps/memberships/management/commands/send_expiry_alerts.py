@@ -1,3 +1,4 @@
+import logging
 from datetime import timedelta
 
 from django.conf import settings
@@ -10,6 +11,8 @@ from django.utils.html import strip_tags
 from apps.gyms.models import Gym
 from apps.memberships.models import Membership
 from apps.users.models import User
+
+logger = logging.getLogger(__name__)
 
 
 class Command(BaseCommand):
@@ -109,7 +112,18 @@ class Command(BaseCommand):
                 to=recipients,
             )
             msg.attach_alternative(html_body, "text/html")
-            msg.send()
+            try:
+                msg.send()
+            except Exception:
+                # Un gym con el correo mal configurado no debe tumbar el cron
+                # ni impedir que se procesen los demás gimnasios.
+                logger.exception(
+                    "No se pudo enviar la alerta de vencimiento para %s", gym.name
+                )
+                self.stdout.write(
+                    self.style.ERROR(f"[{gym.name}] Falló el envío del correo, se omite.")
+                )
+                continue
 
             total_emails += 1
             total_gyms += 1

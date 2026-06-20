@@ -95,22 +95,41 @@ def test_cannot_update_other_gym_client(auth, admin_a, gym_b, make_client):
     assert resp.status_code == 404
 
 
-def test_cannot_delete_other_gym_client(auth, admin_a, gym_b, make_client):
+def test_superadmin_cannot_delete_client_outside_active_gym(auth, superadmin, gym_a, gym_b, make_client):
     foreign = make_client(gym_b)
-    resp = auth(admin_a).delete(detail_url(foreign.id))
+    # El superadmin "dentro" de gym_a no puede borrar un cliente de gym_b:
+    # queda fuera de su scope (404), no se mezcla entre gimnasios.
+    resp = auth(superadmin).delete(f"{detail_url(foreign.id)}?gym_id={gym_a.id}")
     assert resp.status_code == 404
+    foreign.refresh_from_db()
+    assert foreign.deleted_at is None
 
 
-# ── Soft delete ───────────────────────────────────────────────────────────────
-def test_delete_is_soft(auth, admin_a, gym_a, make_client):
+# ── Eliminar cliente: solo superadmin ─────────────────────────────────────────
+def test_superadmin_delete_is_soft(auth, superadmin, admin_a, gym_a, make_client):
     c = make_client(gym_a)
-    resp = auth(admin_a).delete(detail_url(c.id))
+    # gym_id como query param (igual que lo inyecta el frontend para el superadmin).
+    resp = auth(superadmin).delete(f"{detail_url(c.id)}?gym_id={gym_a.id}")
     assert resp.status_code == 204
     c.refresh_from_db()
     assert c.deleted_at is not None
     assert c.status == "inactive"
     # Ya no aparece en el listado
     assert auth(admin_a).get(CLIENTS_URL).data["count"] == 0
+
+
+def test_gym_admin_cannot_delete_client(auth, admin_a, gym_a, make_client):
+    c = make_client(gym_a)
+    resp = auth(admin_a).delete(detail_url(c.id))
+    assert resp.status_code == 403
+    c.refresh_from_db()
+    assert c.deleted_at is None  # sigue intacto
+
+
+def test_trainer_cannot_delete_client(auth, trainer_a, gym_a, make_client):
+    c = make_client(gym_a)
+    resp = auth(trainer_a).delete(detail_url(c.id))
+    assert resp.status_code == 403
 
 
 # ── Búsqueda ──────────────────────────────────────────────────────────────────
@@ -138,17 +157,16 @@ def test_superadmin_with_gym_id_only_sees_that_gym(auth, superadmin, gym_a, gym_
     assert resp.data["count"] == 1  # solo el gym A, aunque filtre por estado
 
 
-# ── Eliminar todos los clientes (siempre exige gym en contexto) ───────────────
+# ── Eliminar todos los clientes: solo superadmin, con gym en contexto ─────────
 DELETE_ALL_URL = "/api/v1/clients/delete-all/"
 
 
-def test_admin_deletes_all_clients_of_own_gym(auth, admin_a, gym_a, make_client):
-    make_client(gym_a)
+def test_gym_admin_cannot_delete_all(auth, admin_a, gym_a, make_client):
     make_client(gym_a)
     resp = auth(admin_a).delete(DELETE_ALL_URL)
-    assert resp.status_code == 200
-    assert resp.data["deleted"] == 2
-    assert auth(admin_a).get(CLIENTS_URL).data["count"] == 0
+    assert resp.status_code == 403  # el staff del gimnasio no puede vaciar la lista
+    from apps.clients.models import Client
+    assert Client.objects.filter(deleted_at__isnull=True).count() == 1
 
 
 def test_superadmin_without_gym_cannot_delete_all(auth, superadmin, gym_a, gym_b, make_client):

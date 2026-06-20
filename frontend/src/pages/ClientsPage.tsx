@@ -349,6 +349,8 @@ function DeleteAllModal({ total, onClose }: { total: number; onClose: () => void
 
 export default function ClientsPage() {
   const navigate = useNavigate();
+  // Eliminar clientes (individual o masivo) queda reservado al superadmin.
+  const isSuperadmin = useAuthStore((s) => s.user?.role === "superadmin");
   const [searchParams] = useSearchParams();
   const initialStatus = searchParams.get("status");
   const [searchInput, setSearchInput] = useState("");
@@ -406,7 +408,7 @@ export default function ClientsPage() {
         subtitle={total > 0 ? `${total} ${total === 1 ? "cliente" : "clientes"}` : undefined}
         actions={
           <>
-            {total > 0 && (
+            {isSuperadmin && total > 0 && (
               <Button variant="danger" onClick={() => setShowDeleteAll(true)} icon={<Trash2 size={16} />}>
                 Eliminar todos
               </Button>
@@ -492,17 +494,19 @@ export default function ClientsPage() {
                     </td>
                     <td className="px-4 py-3 text-slate-500 tabular-nums">{formatDate(c.created_at)}</td>
                     <td className="px-4 py-3">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setDeleteClient({ id: c.id, name: c.full_name });
-                        }}
-                        className="p-1.5 text-slate-300 hover:text-red-600 hover:bg-red-50 rounded-lg cursor-pointer transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/60"
-                        title="Eliminar cliente"
-                        aria-label={`Eliminar a ${c.full_name}`}
-                      >
-                        <Trash2 size={15} />
-                      </button>
+                      {isSuperadmin && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setDeleteClient({ id: c.id, name: c.full_name });
+                          }}
+                          className="p-1.5 text-slate-300 hover:text-red-600 hover:bg-red-50 rounded-lg cursor-pointer transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/60"
+                          title="Eliminar cliente"
+                          aria-label={`Eliminar a ${c.full_name}`}
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      )}
                     </td>
                   </tr>
                 );

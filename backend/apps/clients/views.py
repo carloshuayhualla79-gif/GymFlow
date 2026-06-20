@@ -10,7 +10,7 @@ from rest_framework.views import APIView
 from rest_framework.parsers import MultiPartParser
 
 from core.mixins import GymScopedMixin, resolve_gym_id
-from core.permissions import IsGymAdmin, IsTrainer, HasActiveSubscription
+from core.permissions import IsGymAdmin, IsTrainer, IsSuperAdmin, HasActiveSubscription
 from apps.attendance.models import Attendance
 from apps.dashboard.services import DashboardService
 from apps.memberships.models import Membership, MembershipPlan
@@ -31,6 +31,13 @@ class ClientViewSet(GymScopedMixin, viewsets.ModelViewSet):
     serializer_class = ClientSerializer
     permission_classes = [IsAuthenticated, IsTrainer, HasActiveSubscription]
     queryset = Client.objects.all()
+
+    def get_permissions(self):
+        # Eliminar clientes queda reservado al superadmin (dueño de la
+        # plataforma). El staff del gimnasio puede crear y editar, pero no borrar.
+        if self.action == "destroy":
+            return [IsAuthenticated(), IsSuperAdmin()]
+        return super().get_permissions()
 
     def get_queryset(self):
         qs = super().get_queryset()  # GymScopedMixin filtra por gym + deleted_at
@@ -89,7 +96,8 @@ class ClientViewSet(GymScopedMixin, viewsets.ModelViewSet):
 
 
 class ClientDeleteAllView(APIView):
-    permission_classes = [IsAuthenticated, IsGymAdmin, HasActiveSubscription]
+    # Solo el superadmin puede vaciar la lista de clientes de un gimnasio.
+    permission_classes = [IsAuthenticated, IsSuperAdmin]
 
     def delete(self, request):
         # Siempre se exige un gimnasio en contexto: ni siquiera el superadmin

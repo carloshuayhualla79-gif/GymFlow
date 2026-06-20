@@ -20,6 +20,12 @@ MONTH_NAMES_ES = [
 class DashboardService:
 
     @staticmethod
+    def invalidate_cache(gym_id):
+        """Limpia el caché de stats/alertas de un gym (ej. tras borrar clientes)."""
+        cache.delete(f"dashboard_stats_{gym_id}")
+        cache.delete(f"dashboard_alerts_{gym_id}")
+
+    @staticmethod
     def empty_stats():
         """Stats en cero para un superadmin sin gimnasio seleccionado."""
         today = timezone.localdate()
@@ -229,7 +235,7 @@ class DashboardService:
             status=Membership.Status.ACTIVE,
             end_date__gte=today,
             end_date__lte=tomorrow,
-        ).select_related("client")
+        ).select_related("client").order_by("end_date")
 
         for m in urgent:
             days_left = (m.end_date - today).days
@@ -247,7 +253,7 @@ class DashboardService:
             status=Membership.Status.ACTIVE,
             end_date__gt=tomorrow,
             end_date__lte=week_out,
-        ).select_related("client")
+        ).select_related("client").order_by("end_date")
 
         for m in soon:
             days_left = (m.end_date - today).days

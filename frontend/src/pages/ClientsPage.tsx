@@ -36,6 +36,7 @@ type ImportResult = {
   skipped: number;
   memberships_created: number;
   payments_created: number;
+  checkins_created: number;
   total_rows: number;
   errors: { fila: number; error: string }[];
 };
@@ -67,6 +68,7 @@ function ImportModal({ onClose }: { onClose: () => void }) {
       });
       setResult(data);
       queryClient.invalidateQueries({ queryKey: ["clients"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     } catch (err) {
       setError(extractError(err, "Error al importar el archivo."));
     } finally {
@@ -115,7 +117,7 @@ function ImportModal({ onClose }: { onClose: () => void }) {
               <span>• plan</span><span>• precio_plan</span>
               <span>• duracion_dias</span><span>• fecha_inicio</span>
               <span>• fecha_fin</span><span>• monto_pagado</span>
-              <span>• metodo_pago</span>
+              <span>• metodo_pago</span><span>• checkins</span>
             </div>
             <p className="text-xs text-slate-400 mt-2">
               Si incluyes <code>plan</code>, se crea la membresía. El estado (activa/vencida) se calcula con <code>fecha_fin</code>.
@@ -123,6 +125,9 @@ function ImportModal({ onClose }: { onClose: () => void }) {
             <p className="text-xs text-slate-400 mt-1">
               Si incluyes <code>monto_pagado</code>, se registra el pago (fechado en <code>fecha_inicio</code>) y aparece en ingresos.
               <code>metodo_pago</code>: <code>cash</code>, <code>card</code>, <code>yape</code>, <code>plin</code>, <code>transfer</code>.
+            </p>
+            <p className="text-xs text-slate-400 mt-1">
+              <code>checkins</code>: fechas de asistencias pasadas separadas por coma (ej. <code>2026-06-10,2026-06-14</code>).
             </p>
           </div>
         )}
@@ -132,7 +137,7 @@ function ImportModal({ onClose }: { onClose: () => void }) {
               <CheckCircle size={18} />
               <span className="font-medium">Importación completada</span>
             </div>
-            <div className="grid grid-cols-5 gap-2 text-center">
+            <div className="grid grid-cols-3 gap-2 text-center">
               <div className="bg-green-50 rounded-xl p-3">
                 <p className="text-2xl font-bold text-green-700 tabular-nums">{result.created}</p>
                 <p className="text-xs text-green-600 mt-0.5">Creados</p>
@@ -144,6 +149,10 @@ function ImportModal({ onClose }: { onClose: () => void }) {
               <div className="bg-violet-50 rounded-xl p-3">
                 <p className="text-2xl font-bold text-violet-700 tabular-nums">{result.payments_created}</p>
                 <p className="text-xs text-violet-600 mt-0.5">Pagos</p>
+              </div>
+              <div className="bg-teal-50 rounded-xl p-3">
+                <p className="text-2xl font-bold text-teal-700 tabular-nums">{result.checkins_created}</p>
+                <p className="text-xs text-teal-600 mt-0.5">Check-ins</p>
               </div>
               <div className="bg-slate-50 rounded-xl p-3">
                 <p className="text-2xl font-bold text-slate-600 tabular-nums">{result.skipped}</p>
@@ -209,6 +218,7 @@ function DeleteClientModal({ clientId, clientName, onClose }: { clientId: string
       const params = gymId ? `?gym_id=${gymId}` : "";
       await api.delete(`/clients/${clientId}/${params}`);
       queryClient.invalidateQueries({ queryKey: ["clients"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       onClose();
     } catch (err) {
       setError(extractError(err, "Error al eliminar el cliente."));
@@ -271,6 +281,7 @@ function DeleteAllModal({ total, onClose }: { total: number; onClose: () => void
       setDeleted(data.deleted);
       setDone(true);
       queryClient.invalidateQueries({ queryKey: ["clients"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     } catch (err) {
       setError(extractError(err, "Error al eliminar los clientes."));
     } finally {

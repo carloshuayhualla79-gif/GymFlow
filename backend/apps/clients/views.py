@@ -1,5 +1,7 @@
+import unicodedata
+
 from django.utils import timezone
-from django.db import transaction
+from django.db import connection, transaction
 from django.db.models import Q, Prefetch
 from rest_framework import viewsets, status
 from rest_framework.response import Response
@@ -9,12 +11,20 @@ from rest_framework.parsers import MultiPartParser
 
 from core.mixins import GymScopedMixin, resolve_gym_id
 from core.permissions import IsGymAdmin, IsTrainer, HasActiveSubscription
+from apps.attendance.models import Attendance
+from apps.dashboard.services import DashboardService
 from apps.memberships.models import Membership, MembershipPlan
 from apps.payments.models import Payment
 from apps.gyms.models import Gym
 from .models import Client
 from .serializers import ClientSerializer
 from .services import generate_client_code
+
+
+def _strip_accents(text: str) -> str:
+    """'García' -> 'Garcia'. Para que la búsqueda no dependa de tildes."""
+    normalized = unicodedata.normalize("NFKD", text)
+    return "".join(c for c in normalized if not unicodedata.combining(c))
 
 
 class ClientViewSet(GymScopedMixin, viewsets.ModelViewSet):
@@ -31,12 +41,24 @@ class ClientViewSet(GymScopedMixin, viewsets.ModelViewSet):
         status_filter = self.request.query_params.get("status", "").strip()
 
         if search:
+            # unaccent (solo Postgres) ignora tildes: "Garcia" encuentra a
+            # "García" y viceversa. SQLite (tests) no tiene esa función SQL,
+            # así que ahí se degrada a icontains normal.
+            if connection.vendor == "postgresql":
+                name_lookup = "unaccent__icontains"
+                search_name = _strip_accents(search)
+            else:
+                name_lookup = "icontains"
+                search_name = search
             qs = qs.filter(
-                Q(first_name__icontains=search)
-                | Q(last_name__icontains=search)
-                | Q(document_number__icontains=search)
+                Q(**{f"first_name__{name_lookup}": search_name})
+                | Q(**{f"last_name__{name_lookup}": search_name})
+                # startswith (no icontains): evita que un fragmento de 4 dígitos
+                # en medio de un teléfono o documento de OTRO cliente aparezca
+                # como falso positivo al buscar un código/teléfono específico.
+                | Q(document_number__startswith=search)
                 | Q(client_code__icontains=search)
-                | Q(phone__icontains=search)
+                | Q(phone__startswith=search)
             )
         if status_filter:
             qs = qs.filter(status=status_filter)
@@ -62,6 +84,7 @@ class ClientViewSet(GymScopedMixin, viewsets.ModelViewSet):
         client.deleted_at = timezone.now()
         client.status = Client.Status.INACTIVE
         client.save(update_fields=["deleted_at", "status"])
+        DashboardService.invalidate_cache(client.gym_id)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -81,7 +104,10 @@ class ClientDeleteAllView(APIView):
         else:
             return Response({"error": "Se requiere gym_id."}, status=status.HTTP_400_BAD_REQUEST)
 
+        affected_gym_ids = list(qs.values_list("gym_id", flat=True).distinct())
         updated = qs.update(deleted_at=timezone.now(), status=Client.Status.INACTIVE)
+        for affected_gym_id in affected_gym_ids:
+            DashboardService.invalidate_cache(affected_gym_id)
         return Response({"deleted": updated}, status=status.HTTP_200_OK)
 
 
@@ -130,6 +156,7 @@ class ClientImportView(APIView):
         col = {name: idx for idx, name in enumerate(headers)}
 
         created, skipped, memberships_created, payments_created, errors = 0, 0, 0, 0, []
+        checkins_created = 0
         VALID_METHODS = {"cash", "card", "transfer", "yape", "plin", "other"}
 
         for row_num, row in enumerate(rows[1:], start=2):
@@ -266,11 +293,41 @@ class ClientImportView(APIView):
                     Payment.objects.filter(pk=payment.pk).update(created_at=pay_dt)
                     payments_created += 1
 
+            # ── Check-ins históricos (opcional) ─────────────────────────────────
+            # Columna "checkins": fechas separadas por coma (ej. "2026-06-10,2026-06-14").
+            # check_in_time es auto_now_add, así que se sobrescribe con UPDATE.
+            checkins_raw = get("checkins")
+            if checkins_raw:
+                from datetime import date, datetime, time
+                for fecha_str in checkins_raw.split(","):
+                    fecha_str = fecha_str.strip()
+                    if not fecha_str:
+                        continue
+                    try:
+                        fecha = date.fromisoformat(fecha_str)
+                    except ValueError:
+                        continue
+                    if fecha > timezone.localdate():
+                        continue
+                    if Attendance.objects.filter(
+                        gym=gym, client=client, check_in_time__date=fecha
+                    ).exists():
+                        continue
+                    attendance = Attendance.objects.create(
+                        gym=gym, client=client, check_in_method=Attendance.Method.MANUAL
+                    )
+                    check_in_dt = timezone.make_aware(datetime.combine(fecha, time(9, 0)))
+                    Attendance.objects.filter(pk=attendance.pk).update(check_in_time=check_in_dt)
+                    checkins_created += 1
+
+        DashboardService.invalidate_cache(gym.id)
+
         return Response({
             "created": created,
             "skipped": skipped,
             "memberships_created": memberships_created,
             "payments_created": payments_created,
+            "checkins_created": checkins_created,
             "errors": errors,
             "total_rows": len(rows) - 1,
         }, status=status.HTTP_200_OK)

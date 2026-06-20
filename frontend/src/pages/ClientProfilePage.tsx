@@ -191,7 +191,7 @@ export default function ClientProfilePage() {
                 <AlertTriangle size={18} className="text-amber-500 shrink-0" />
                 <div className="flex-1">
                   <p className="text-sm font-medium text-amber-800">
-                    Sin membresía activa
+                    Membresía vencida
                   </p>
                   <p className="text-xs text-amber-700">
                     Este cliente no tiene una membresía vigente.

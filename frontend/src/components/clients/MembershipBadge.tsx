@@ -11,8 +11,10 @@ export default function MembershipBadge({ membership }: Props) {
   let className: string;
 
   if (!membership) {
-    label = "Sin membresía";
-    className = "bg-slate-100 text-slate-500";
+    // Sin membresía registrada se trata igual que vencida: solo existen
+    // dos estados de cara al usuario, "Activa" y "Vencida".
+    label = "Vencida";
+    className = "bg-red-100 text-red-700";
   } else if (
     membership.status === "expired" ||
     membership.status === "cancelled" ||

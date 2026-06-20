@@ -20,7 +20,14 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
-        dry_run = options["dry_run"]
+        # Es una limpieza de datos, no algo esencial para que la app funcione:
+        # si falla, se reporta y se sigue, en vez de tumbar el deploy.
+        try:
+            self._run(options["dry_run"])
+        except Exception as exc:
+            self.stderr.write(self.style.ERROR(f"dedupe_active_memberships falló (ignorado): {exc!r}"))
+
+    def _run(self, dry_run):
         live = (Membership.Status.ACTIVE, Membership.Status.FROZEN)
 
         # Clientes con más de una membresía vigente.

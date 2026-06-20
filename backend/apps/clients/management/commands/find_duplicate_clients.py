@@ -14,6 +14,15 @@ class Command(BaseCommand):
     )
 
     def handle(self, *args, **options):
+        # Es un diagnóstico de solo lectura: si algo falla (dato inesperado en
+        # producción, etc.) NO debe tumbar el build/deploy. Se reporta el
+        # error y se sigue, en vez de propagar la excepción.
+        try:
+            self._run()
+        except Exception as exc:
+            self.stderr.write(self.style.ERROR(f"find_duplicate_clients falló (ignorado): {exc!r}"))
+
+    def _run(self):
         qs = (
             Client.objects.filter(deleted_at__isnull=True)
             .annotate(full=Lower(Concat("first_name", Value(" "), "last_name")))

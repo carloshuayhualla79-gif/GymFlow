@@ -46,7 +46,10 @@ class AttendanceViewSet(
             qs = qs.filter(check_in_time__date__gte=_parse_date_param(date_from))
         if date_to:
             qs = qs.filter(check_in_time__date__lte=_parse_date_param(date_to))
-        return qs
+        # Explícito (no fiarse solo del Meta.ordering del modelo): el check-in
+        # recién registrado debe aparecer primero en el historial del día, no
+        # en una página siguiente.
+        return qs.order_by("-check_in_time")
 
     @action(detail=False, methods=["post"], url_path="check-in")
     def check_in(self, request):

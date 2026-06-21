@@ -67,7 +67,9 @@ class MembershipViewSet(GymScopedMixin, viewsets.ModelViewSet):
             raise ValidationError({"gym_id": "Se requiere gym_id."})
 
         try:
-            client = Client.objects.get(pk=data.get("client_id"), gym_id=gym_id)
+            client = Client.objects.get(
+                pk=data.get("client_id"), gym_id=gym_id, deleted_at__isnull=True
+            )
         except Client.DoesNotExist:
             raise ValidationError({"client_id": "Cliente no encontrado en este gimnasio."})
 

@@ -44,12 +44,22 @@ R2_ACCESS_KEY_ID = config("R2_ACCESS_KEY_ID", default="")
 _USE_R2 = bool(R2_ACCESS_KEY_ID)
 
 if _USE_R2:
+    import re
+
     AWS_ACCESS_KEY_ID = R2_ACCESS_KEY_ID
     AWS_SECRET_ACCESS_KEY = config("R2_SECRET_ACCESS_KEY")
     AWS_STORAGE_BUCKET_NAME = config("R2_BUCKET_NAME")
     AWS_S3_ENDPOINT_URL = f"https://{config('R2_ACCOUNT_ID')}.r2.cloudflarestorage.com"
-    AWS_S3_CUSTOM_DOMAIN = config("R2_PUBLIC_URL")
-    AWS_DEFAULT_ACL = "public-read"
+    # AWS_S3_CUSTOM_DOMAIN va sin protocolo (django-storages le antepone el
+    # suyo); se acepta R2_PUBLIC_URL con o sin "https://" para no depender de
+    # cómo se haya pegado la variable en el panel de Render.
+    AWS_S3_CUSTOM_DOMAIN = re.sub(r"^https?://", "", config("R2_PUBLIC_URL")).rstrip("/")
+    # R2 no soporta ACLs por objeto (a diferencia de S3): si se manda, la
+    # subida falla. La visibilidad pública la da el "Public Development URL"
+    # del bucket, no un ACL por archivo.
+    AWS_DEFAULT_ACL = None
+    # boto3 exige una región para firmar las peticiones; R2 usa "auto".
+    AWS_S3_REGION_NAME = "auto"
     AWS_S3_FILE_OVERWRITE = False
     _DEFAULT_STORAGE = "storages.backends.s3boto3.S3Boto3Storage"
 else:

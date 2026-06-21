@@ -1,4 +1,7 @@
+from datetime import date
+
 from rest_framework import viewsets, mixins, status
+from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 
@@ -7,6 +10,13 @@ from core.permissions import IsGymAdmin, IsTrainer, HasActiveSubscription
 from .models import Payment
 from .serializers import PaymentSerializer, PaymentCreateSerializer
 from .services import PaymentService
+
+
+def _parse_date_param(value: str) -> date:
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        raise ValidationError({value: f"Formato de fecha inválido: '{value}'. Use YYYY-MM-DD."})
 
 
 class PaymentViewSet(
@@ -36,9 +46,9 @@ class PaymentViewSet(
         if v := p.get("method", "").strip():
             qs = qs.filter(method=v)
         if v := p.get("date_from", "").strip():
-            qs = qs.filter(created_at__date__gte=v)
+            qs = qs.filter(created_at__date__gte=_parse_date_param(v))
         if v := p.get("date_to", "").strip():
-            qs = qs.filter(created_at__date__lte=v)
+            qs = qs.filter(created_at__date__lte=_parse_date_param(v))
         return qs
 
     def create(self, request, *args, **kwargs):

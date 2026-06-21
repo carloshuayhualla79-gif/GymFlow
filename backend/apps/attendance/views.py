@@ -5,6 +5,7 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 
 from core.mixins import GymScopedMixin, resolve_gym_id
 from core.permissions import IsGymAdmin, IsTrainer, HasActiveSubscription
@@ -33,6 +34,14 @@ class AttendanceViewSet(
         if self.action == "check_in":
             return [IsAuthenticated(), IsTrainer(), HasActiveSubscription()]
         return [IsAuthenticated(), IsGymAdmin(), HasActiveSubscription()]
+
+    def get_throttles(self):
+        # Tope dedicado más ajustado que el genérico de usuario (1000/h): una
+        # recepción real no hace más de un puñado de check-ins por minuto.
+        if self.action == "check_in":
+            self.throttle_scope = "checkin"
+            return [ScopedRateThrottle()]
+        return super().get_throttles()
 
     def get_queryset(self):
         qs = super().get_queryset()

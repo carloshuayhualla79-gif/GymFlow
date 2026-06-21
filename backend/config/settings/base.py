@@ -89,9 +89,11 @@ AUTH_PASSWORD_VALIDATORS = [
 # ── Database ──────────────────────────────────────────────────────────────────
 DATABASES = {
     "default": dj_database_url.config(
+        # Solo se usa en desarrollo local si no hay .env; producción siempre
+        # define DATABASE_URL (Render la inyecta desde la base de datos).
         default=config(
             "DATABASE_URL",
-            default="postgres://gymflow_user:gymflow_pass_2024@localhost:5432/gymflow_db",
+            default="postgres://postgres:postgres@localhost:5432/gymflow_db",
         ),
         conn_max_age=config("CONN_MAX_AGE", default=60, cast=int),
         conn_health_checks=True,
@@ -132,6 +134,9 @@ REST_FRAMEWORK = {
         "signup": "10/hour",
         # Anti fuerza-bruta en el login: máximo 10 intentos por minuto por IP.
         "login": "10/min",
+        # Check-in manual: una recepción real no pasa de unas pocas entradas
+        # por minuto; limita el abuso de una cuenta de trainer comprometida.
+        "checkin": "60/min",
     },
     "EXCEPTION_HANDLER": "core.exceptions.custom_exception_handler",
 }

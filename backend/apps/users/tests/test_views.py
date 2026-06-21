@@ -22,6 +22,23 @@ def test_login_invalid_credentials_returns_401(api_client, admin_a):
     assert resp.status_code == 401
 
 
+def test_token_refresh_rotates_refresh_token(api_client, admin_a):
+    """ROTATE_REFRESH_TOKENS=True: cada refresh debe devolver un refresh
+    token NUEVO (el viejo queda en blacklist). El frontend depende de
+    guardar este nuevo valor, o el siguiente refresh fallaría."""
+    login = api_client.post(LOGIN_URL, {"email": "admin_a@gym.test", "password": "pass1234"}, format="json")
+    old_refresh = login.data["refresh"]
+
+    resp = api_client.post("/api/v1/auth/token/refresh/", {"refresh": old_refresh}, format="json")
+    assert resp.status_code == 200
+    assert "refresh" in resp.data
+    assert resp.data["refresh"] != old_refresh
+
+    # El refresh token viejo ya no sirve (blacklisteado tras rotar).
+    reuse = api_client.post("/api/v1/auth/token/refresh/", {"refresh": old_refresh}, format="json")
+    assert reuse.status_code == 401
+
+
 def test_me_requires_auth(api_client):
     assert api_client.get(ME_URL).status_code == 401
 

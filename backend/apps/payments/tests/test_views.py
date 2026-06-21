@@ -60,3 +60,13 @@ def test_filter_by_method(auth, admin_a, gym_a, make_client, make_plan):
     resp = auth(admin_a).get(PAYMENTS_URL, {"method": "yape"})
     assert resp.status_code == 200
     assert resp.data["count"] == 1
+
+
+def test_invalid_date_filter_returns_400_not_500(auth, admin_a):
+    """Antes, un date_from/date_to mal formado tumbaba la query con un 500
+    (string sin validar pasado directo al ORM)."""
+    resp = auth(admin_a).get(PAYMENTS_URL, {"date_from": "no-es-una-fecha"})
+    assert resp.status_code == 400
+
+    resp = auth(admin_a).get(PAYMENTS_URL, {"date_to": "31-12-2026"})  # formato incorrecto
+    assert resp.status_code == 400

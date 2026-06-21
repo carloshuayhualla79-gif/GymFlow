@@ -34,6 +34,11 @@ SECURE_HSTS_PRELOAD = True
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
+# Defensa en profundidad: la API no se embebe en iframes y las respuestas
+# (incluido el Excel exportable y las fotos servidas por R2) no deben
+# interpretarse con un content-type distinto al declarado.
+X_FRAME_OPTIONS = "DENY"
+SECURE_CONTENT_TYPE_NOSNIFF = True
 
 # ── Storage: Cloudflare R2 (opcional) ─────────────────────────────────────────
 # El MVP difiere la subida de fotos, así que R2 es opcional: si las variables no

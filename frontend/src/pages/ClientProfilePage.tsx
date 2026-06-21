@@ -16,6 +16,7 @@ import { useAuthStore } from "@/store/authStore";
 import MembershipBadge from "@/components/clients/MembershipBadge";
 import AssignMembershipModal from "@/components/memberships/AssignMembershipModal";
 import Button from "@/components/ui/Button";
+import Avatar from "@/components/ui/Avatar";
 import { parseDateOnly } from "@/lib/utils";
 
 /** Para timestamps completos (ej. `payment.created_at`), que ya traen offset de zona. */
@@ -107,10 +108,12 @@ export default function ClientProfilePage() {
       {/* Cabecera */}
       <div className="flex flex-wrap items-start justify-between gap-3 mb-6">
         <div className="flex items-center gap-3">
-          <div className="w-14 h-14 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-lg font-semibold font-display">
-            {client.first_name.charAt(0)}
-            {client.last_name.charAt(0)}
-          </div>
+          <Avatar
+            photoUrl={client.photo_url}
+            initials={`${client.first_name.charAt(0)}${client.last_name.charAt(0)}`}
+            sizeClass="w-14 h-14"
+            fallbackClass="bg-blue-100 text-blue-700 text-lg font-display"
+          />
           <div>
             <h2 className="font-display text-2xl font-semibold text-slate-800 leading-tight">
               {client.full_name}

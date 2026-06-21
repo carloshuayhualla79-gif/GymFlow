@@ -130,6 +130,8 @@ REST_FRAMEWORK = {
         "anon": "100/hour",
         "user": "1000/hour",
         "signup": "10/hour",
+        # Anti fuerza-bruta en el login: máximo 10 intentos por minuto por IP.
+        "login": "10/min",
     },
     "EXCEPTION_HANDLER": "core.exceptions.custom_exception_handler",
 }
@@ -177,6 +179,10 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
+    # El esquema y el Swagger UI revelan todo el mapa de la API (endpoints,
+    # parámetros, modelos). No deben ser públicos: solo el dueño de la
+    # plataforma (is_staff = superadmin) puede verlos.
+    "SERVE_PERMISSIONS": ["rest_framework.permissions.IsAdminUser"],
 }
 
 # ── Email ─────────────────────────────────────────────────────────────────────

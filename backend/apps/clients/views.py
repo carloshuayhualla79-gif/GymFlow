@@ -133,6 +133,9 @@ class ClientImportView(APIView):
 
     REQUIRED_COLUMNS = {"nombres", "apellidos", "tipo_documento", "numero_documento"}
     VALID_DOC_TYPES = {"dni", "ce", "passport", "ruc", "other"}
+    # Topes para que un archivo malicioso/enorme no agote memoria ni CPU (DoS).
+    MAX_FILE_SIZE = 5 * 1024 * 1024  # 5 MB
+    MAX_ROWS = 5000
 
     def post(self, request):
         import openpyxl
@@ -142,6 +145,11 @@ class ClientImportView(APIView):
             return Response({"error": "Se requiere un archivo."}, status=status.HTTP_400_BAD_REQUEST)
         if not file.name.endswith((".xlsx", ".xls")):
             return Response({"error": "El archivo debe ser .xlsx o .xls."}, status=status.HTTP_400_BAD_REQUEST)
+        if file.size > self.MAX_FILE_SIZE:
+            return Response(
+                {"error": "El archivo es demasiado grande (máximo 5 MB)."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         gym_id = resolve_gym_id(request)
         if not gym_id:
@@ -160,6 +168,11 @@ class ClientImportView(APIView):
         rows = list(ws.iter_rows(values_only=True))
         if not rows:
             return Response({"error": "El archivo está vacío."}, status=status.HTTP_400_BAD_REQUEST)
+        if len(rows) - 1 > self.MAX_ROWS:
+            return Response(
+                {"error": f"Demasiadas filas (máximo {self.MAX_ROWS}). Divide el archivo."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         headers = [str(h).strip().lower() if h else "" for h in rows[0]]
         missing = self.REQUIRED_COLUMNS - set(headers)

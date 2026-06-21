@@ -26,26 +26,29 @@ class HasActiveSubscription(BasePermission):
         return True
 
 
+# getattr defensivo: un usuario anónimo (AnonymousUser) es "truthy" pero no
+# tiene atributo .role; sin esto, usar una de estas clases sin IsAuthenticated
+# delante provocaría un AttributeError (HTTP 500) en vez de un 403 limpio.
 class IsSuperAdmin(BasePermission):
     def has_permission(self, request, view):
-        return bool(request.user and request.user.role == "superadmin")
+        return getattr(request.user, "role", None) == "superadmin"
 
 
 class IsGymAdmin(BasePermission):
     def has_permission(self, request, view):
-        return bool(request.user and request.user.role in ("superadmin", "admin"))
+        return getattr(request.user, "role", None) in ("superadmin", "admin")
 
 
 class IsTrainer(BasePermission):
     def has_permission(self, request, view):
-        return bool(request.user and request.user.role in ("superadmin", "admin", "trainer"))
+        return getattr(request.user, "role", None) in ("superadmin", "admin", "trainer")
 
 
 class IsClient(BasePermission):
     def has_permission(self, request, view):
-        return bool(request.user and request.user.role == "client")
+        return getattr(request.user, "role", None) == "client"
 
 
 class IsGymAdminOrTrainer(BasePermission):
     def has_permission(self, request, view):
-        return bool(request.user and request.user.role in ("superadmin", "admin", "trainer"))
+        return getattr(request.user, "role", None) in ("superadmin", "admin", "trainer")

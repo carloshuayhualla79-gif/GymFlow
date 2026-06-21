@@ -251,3 +251,16 @@ def test_import_without_amount_creates_no_payment(auth, admin_a):
     assert resp.status_code == 200
     assert resp.data["payments_created"] == 0
     assert Payment.objects.count() == 0
+
+
+def test_import_rejects_oversized_file(auth, admin_a):
+    # Un archivo .xlsx por encima del tope (5 MB) se rechaza antes de procesarlo
+    # (protección anti-DoS), sin crear ningún cliente.
+    big = SimpleUploadedFile(
+        "grande.xlsx",
+        b"x" * (5 * 1024 * 1024 + 1),
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+    resp = auth(admin_a).post(IMPORT_URL, {"file": big}, format="multipart")
+    assert resp.status_code == 400
+    assert "grande" in resp.data["error"].lower()

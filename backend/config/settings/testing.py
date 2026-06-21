@@ -48,6 +48,17 @@ PASSWORD_HASHERS = [
     "django.contrib.auth.hashers.MD5PasswordHasher",
 ]
 
+# ── Throttling desactivado en tests ───────────────────────────────────────────
+# Los tests hacen muchas llamadas seguidas (logins, etc.); sin esto, el límite
+# anti fuerza-bruta los volvería intermitentes. El throttling sí aplica en prod.
+# Cada rate se pone en None (no se vacía el dict): un ScopedRateThrottle con
+# rate None no limita, pero si el scope faltara por completo lanzaría KeyError.
+REST_FRAMEWORK = {  # noqa: F405
+    **REST_FRAMEWORK,  # noqa: F405
+    "DEFAULT_THROTTLE_CLASSES": [],
+    "DEFAULT_THROTTLE_RATES": {k: None for k in REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]},  # noqa: F405
+}
+
 # ── Sentry desactivado en tests ───────────────────────────────────────────────
 SENTRY_DSN = ""
 

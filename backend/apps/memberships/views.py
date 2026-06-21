@@ -10,6 +10,7 @@ from rest_framework.permissions import IsAuthenticated
 from core.mixins import GymScopedMixin, resolve_gym_id
 from core.permissions import IsGymAdmin, IsTrainer, HasActiveSubscription
 from apps.clients.models import Client
+from apps.dashboard.services import DashboardService
 from .models import MembershipPlan, Membership
 from .serializers import MembershipPlanSerializer, MembershipSerializer
 from .services import MembershipService
@@ -78,6 +79,10 @@ class MembershipViewSet(GymScopedMixin, viewsets.ModelViewSet):
         start_date = serializer.validated_data.get("start_date")
         notes = serializer.validated_data.get("notes", "")
         MembershipService.create_from_plan(client, plan, start_date=start_date, notes=notes)
+        # Sin esto, la alerta de "por vencer"/"vencida" sigue mostrándose hasta
+        # 60s (el TTL del caché) después de renovar — confunde y puede llevar
+        # a asignarle otra membresía sin querer, creyendo que no se guardó.
+        DashboardService.invalidate_cache(gym_id)
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
@@ -89,18 +94,21 @@ class MembershipViewSet(GymScopedMixin, viewsets.ModelViewSet):
     def freeze(self, request, pk=None):
         membership = self.get_object()
         MembershipService.freeze(membership)
+        DashboardService.invalidate_cache(membership.gym_id)
         return Response({"detail": "Membresía congelada."})
 
     @action(detail=True, methods=["post"])
     def unfreeze(self, request, pk=None):
         membership = self.get_object()
         MembershipService.unfreeze(membership)
+        DashboardService.invalidate_cache(membership.gym_id)
         return Response({"detail": "Membresía reactivada."})
 
     @action(detail=True, methods=["post"])
     def cancel(self, request, pk=None):
         membership = self.get_object()
         MembershipService.cancel(membership)
+        DashboardService.invalidate_cache(membership.gym_id)
         return Response({"detail": "Membresía cancelada."})
 
     @action(detail=False, methods=["get"])

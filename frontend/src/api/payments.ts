@@ -50,6 +50,10 @@ export function useCreatePayment() {
       qc.invalidateQueries({ queryKey: ["memberships", "expiring"] });
       qc.invalidateQueries({ queryKey: ["payments", "client", vars.client_id] });
       qc.invalidateQueries({ queryKey: ["payments", "list"] });
+      // Sin esto, la alerta de "por vencer"/"vencida" se queda viendo la
+      // lista vieja en pantalla tras renovar (el backend ya invalidó su
+      // caché, pero React Query seguía mostrando los datos que ya tenía).
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
 }

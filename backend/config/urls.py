@@ -16,7 +16,9 @@ api_v1_patterns = [
 ]
 
 urlpatterns = [
-    path("admin/", admin.site.urls),
+    # La ruta del admin es configurable (DJANGO_ADMIN_PATH): en producción se
+    # usa un valor secreto para que no sea fácil de encontrar/atacar.
+    path(settings.ADMIN_PATH, admin.site.urls),
     path("api/v1/", include(api_v1_patterns)),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),

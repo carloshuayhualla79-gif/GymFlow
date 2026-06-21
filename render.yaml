@@ -45,6 +45,10 @@ services:
         sync: false
       - key: SUPERADMIN_PASSWORD
         sync: false
+      # Ruta secreta del panel de Django Admin (ej. "panel-x9k2/"). Oculta
+      # /admin/ de los bots de fuerza bruta. sync:false = se pone a mano.
+      - key: DJANGO_ADMIN_PATH
+        sync: false
       # Culqi: llaves del comercio. Vacías = modo prueba (cobros simulados).
       # Se cargan en el panel de Render cuando tengas la cuenta de Culqi.
       - key: CULQI_SECRET_KEY

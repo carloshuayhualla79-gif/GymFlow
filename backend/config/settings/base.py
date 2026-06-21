@@ -9,6 +9,12 @@ SECRET_KEY = config("SECRET_KEY")
 DEBUG = config("DEBUG", default=False, cast=bool)
 ALLOWED_HOSTS = config("ALLOWED_HOSTS", default="localhost", cast=Csv())
 
+# Ruta del panel de Django Admin. En producción se mueve a un valor secreto
+# (variable DJANGO_ADMIN_PATH en Render) porque /admin/login/ no pasa por el
+# throttle de DRF: ocultar la URL evita que los bots que escanean "/admin/"
+# le hagan fuerza bruta a la cuenta de superadmin. En local queda "admin/".
+ADMIN_PATH = config("DJANGO_ADMIN_PATH", default="admin/").strip("/") + "/"
+
 # ── Apps ──────────────────────────────────────────────────────────────────────
 DJANGO_APPS = [
     "django.contrib.admin",

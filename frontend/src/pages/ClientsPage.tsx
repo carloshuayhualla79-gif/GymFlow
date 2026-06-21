@@ -4,7 +4,6 @@ import { Search, UserPlus, ChevronLeft, ChevronRight, Users, Upload, CheckCircle
 import { useClients } from "@/api/clients";
 import { useDebounce } from "@/hooks/useDebounce";
 import MembershipBadge from "@/components/clients/MembershipBadge";
-import Avatar from "@/components/ui/Avatar";
 import type { ClientStatus } from "@/types/client";
 import api from "@/api/axios";
 import { useAuthStore } from "@/store/authStore";
@@ -487,17 +486,7 @@ export default function ClientsPage() {
                     }}
                     className="hover:bg-slate-50 cursor-pointer transition-colors group focus:outline-none focus-visible:bg-blue-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500/60"
                   >
-                    <td className="px-4 py-3 font-medium text-slate-800">
-                      <div className="flex items-center gap-2.5">
-                        <Avatar
-                          photoUrl={c.photo_url}
-                          initials={`${c.first_name.charAt(0)}${c.last_name.charAt(0)}`}
-                          sizeClass="w-8 h-8"
-                          fallbackClass="bg-blue-100 text-blue-700 text-xs"
-                        />
-                        {c.full_name}
-                      </div>
-                    </td>
+                    <td className="px-4 py-3 font-medium text-slate-800">{c.full_name}</td>
                     <td className="px-4 py-3 text-slate-500 font-mono text-xs">{c.client_code}</td>
                     <td className="px-4 py-3 text-slate-600">{c.phone || "—"}</td>
                     <td className="px-4 py-3">

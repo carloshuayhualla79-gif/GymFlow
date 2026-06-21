@@ -11,10 +11,11 @@ export interface PaymentsParams {
   date_to?: string;
 }
 
-export function usePayments(params: PaymentsParams = {}) {
+export function usePayments(params: PaymentsParams = {}, enabled = true) {
   return useQuery({
     queryKey: ["payments", "list", params],
     placeholderData: keepPreviousData,
+    enabled,
     queryFn: async () => {
       const { data } = await api.get<Paginated<Payment>>("/payments/", { params });
       return data;

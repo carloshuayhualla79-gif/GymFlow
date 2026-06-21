@@ -7,13 +7,15 @@ import type {
 } from "@/types/membership";
 import type { Paginated } from "@/types/client";
 
-// Membresías que vencen en los próximos 7 días (ordenadas por end_date asc).
-export function useExpiringMemberships() {
+// Membresías que vencen en los próximos N días (ordenadas por end_date asc).
+// Por defecto 7, igual que antes.
+export function useExpiringMemberships(days = 7) {
   return useQuery({
-    queryKey: ["memberships", "expiring"],
+    queryKey: ["memberships", "expiring", days],
     queryFn: async () => {
       const { data } = await api.get<ExpiringMembership[]>(
-        "/memberships/expiring/"
+        "/memberships/expiring/",
+        { params: { days } }
       );
       return data;
     },

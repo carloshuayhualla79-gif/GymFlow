@@ -115,9 +115,17 @@ class MembershipViewSet(GymScopedMixin, viewsets.ModelViewSet):
 
     @action(detail=False, methods=["get"])
     def expiring(self, request):
-        """Membresías activas que vencen en los próximos 7 días."""
+        """Membresías activas que vencen en los próximos N días (?days=, default 7)."""
+        raw_days = request.query_params.get("days", "7").strip()
+        try:
+            days = int(raw_days)
+        except ValueError:
+            raise ValidationError({"days": "Debe ser un número entero."})
+        if days < 1 or days > 90:
+            raise ValidationError({"days": "Debe estar entre 1 y 90."})
+
         today = timezone.localdate()
-        cutoff = today + timedelta(days=7)
+        cutoff = today + timedelta(days=days)
         qs = self.get_queryset().filter(
             status=Membership.Status.ACTIVE,
             end_date__range=(today, cutoff),

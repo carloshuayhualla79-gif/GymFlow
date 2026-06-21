@@ -134,6 +134,28 @@ def test_expiring_includes_membership_due_tomorrow(auth, admin_a, gym_a, make_cl
     assert resp.data[0]["days_remaining"] == 1
 
 
+def test_expiring_days_param_widens_window(auth, admin_a, gym_a, make_client, make_plan, make_membership):
+    """?days=30 debe incluir vencimientos que el default de 7 días no trae."""
+    plan = make_plan(gym_a)
+    client = make_client(gym_a, document_number="4")
+    make_membership(client, plan, start=date.today(), days=30)  # vence en 30
+
+    resp_default = auth(admin_a).get(EXPIRING_URL)
+    assert len(resp_default.data) == 0
+
+    resp_30 = auth(admin_a).get(EXPIRING_URL, {"days": 30})
+    assert resp_30.status_code == 200
+    assert len(resp_30.data) == 1
+
+
+def test_expiring_invalid_days_param_rejected(auth, admin_a):
+    resp = auth(admin_a).get(EXPIRING_URL, {"days": "no-es-numero"})
+    assert resp.status_code == 400
+
+    resp = auth(admin_a).get(EXPIRING_URL, {"days": 200})
+    assert resp.status_code == 400
+
+
 # ── Freeze / unfreeze ─────────────────────────────────────────────────────────
 def test_freeze_and_unfreeze_endpoints(auth, admin_a, gym_a, make_client, make_plan, make_membership):
     client = make_client(gym_a)

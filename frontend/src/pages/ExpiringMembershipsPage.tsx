@@ -21,8 +21,15 @@ function formatDate(iso: string) {
   });
 }
 
+const RANGE_OPTIONS = [
+  { days: 7, label: "7 días" },
+  { days: 15, label: "15 días" },
+  { days: 30, label: "1 mes" },
+] as const;
+
 export default function ExpiringMembershipsPage() {
-  const { data, isLoading, isError } = useExpiringMemberships();
+  const [days, setDays] = useState<number>(7);
+  const { data, isLoading, isError } = useExpiringMemberships(days);
   const role = useAuthStore((s) => s.user?.role ?? "trainer");
   const isAdmin = role === "admin" || role === "superadmin";
   const [payFor, setPayFor] = useState<ExpiringMembership | null>(null);
@@ -45,8 +52,25 @@ export default function ExpiringMembershipsPage() {
             )}
           </span>
         }
-        subtitle="Personas cuya membresía vence en los próximos 7 días. Registra su pago para renovar."
+        subtitle={`Personas cuya membresía vence en los próximos ${days} días. Registra su pago para renovar.`}
       />
+
+      {/* Selector de rango */}
+      <div className="flex items-center gap-2 mb-4">
+        {RANGE_OPTIONS.map((opt) => (
+          <button
+            key={opt.days}
+            onClick={() => setDays(opt.days)}
+            className={`text-sm font-medium px-3.5 py-1.5 rounded-full border transition-colors ${
+              days === opt.days
+                ? "bg-blue-600 border-blue-600 text-white"
+                : "bg-white border-slate-200 text-slate-600 hover:border-blue-300 hover:text-blue-700"
+            }`}
+          >
+            {opt.label}
+          </button>
+        ))}
+      </div>
 
       {isLoading ? (
         <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-2">
@@ -63,7 +87,7 @@ export default function ExpiringMembershipsPage() {
           <CheckCircle2 size={32} className="text-emerald-500 mb-2" />
           <p className="text-slate-700 font-medium">Todo al día ✓</p>
           <p className="text-sm text-slate-400 mt-1">
-            Ningún vencimiento en los próximos 7 días.
+            Ningún vencimiento en los próximos {days} días.
           </p>
         </div>
       ) : (

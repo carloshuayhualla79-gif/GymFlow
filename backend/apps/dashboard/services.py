@@ -282,7 +282,14 @@ class DashboardService:
                 "priority": "medium",
             })
 
-        # LOW: active clients with no check-in in 14 days
+        # LOW: active clients with no check-in in 14 days. Solo aplica a quien
+        # alguna vez vino — un cliente recién creado sin ningún check-in
+        # todavía no está "en riesgo" de abandono.
+        ever_checked_in_ids = (
+            Attendance.objects.filter(gym_id=gym_id)
+            .values_list("client_id", flat=True)
+            .distinct()
+        )
         checked_in_ids = (
             Attendance.objects.filter(gym_id=gym_id, check_in_time__date__gte=at_risk_cutoff)
             .values_list("client_id", flat=True)
@@ -292,6 +299,7 @@ class DashboardService:
             gym_id=gym_id,
             status=Client.Status.ACTIVE,
             deleted_at__isnull=True,
+            id__in=ever_checked_in_ids,
         ).exclude(id__in=checked_in_ids)
 
         for c in at_risk:

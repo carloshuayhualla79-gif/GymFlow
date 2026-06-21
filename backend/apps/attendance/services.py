@@ -65,7 +65,14 @@ class AttendanceService:
     @staticmethod
     def get_at_risk(gym_id):
         cutoff = timezone.localdate() - timedelta(days=14)
-        checked_in_ids = (
+        # "No ha venido en 14 días" solo aplica a quien alguna vez vino. Un
+        # cliente recién creado sin ningún check-in todavía no está "en riesgo".
+        ever_checked_in_ids = (
+            Attendance.objects.filter(gym_id=gym_id)
+            .values_list("client_id", flat=True)
+            .distinct()
+        )
+        checked_in_recently_ids = (
             Attendance.objects.filter(gym_id=gym_id, check_in_time__date__gte=cutoff)
             .values_list("client_id", flat=True)
             .distinct()
@@ -75,7 +82,8 @@ class AttendanceService:
                 gym_id=gym_id,
                 status=Client.Status.ACTIVE,
                 deleted_at__isnull=True,
+                id__in=ever_checked_in_ids,
             )
-            .exclude(id__in=checked_in_ids)
+            .exclude(id__in=checked_in_recently_ids)
             .order_by("first_name", "last_name")
         )

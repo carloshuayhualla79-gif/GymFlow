@@ -64,7 +64,18 @@ def test_at_risk_excludes_recent_checkins(make_client, make_plan, make_membershi
     make_membership(recent, plan)
     AttendanceService.check_in(gym_id=gym_a.id, client_id=recent.id)
 
-    stale = make_client(gym_a)  # nunca asistió
+    # Asistió hace 20 días y no volvió: sí está en riesgo.
+    stale = make_client(gym_a)
+    make_membership(stale, plan)
+    _, _ = AttendanceService.check_in(gym_id=gym_a.id, client_id=stale.id)
+    Attendance.objects.filter(client=stale).update(
+        check_in_time=date.today() - timedelta(days=20)
+    )
+
+    # Nunca asistió: NO está en riesgo (no hay "abandono" sin haber venido antes).
+    never_came = make_client(gym_a)
+
     at_risk_ids = {c.id for c in AttendanceService.get_at_risk(gym_a.id)}
     assert stale.id in at_risk_ids
     assert recent.id not in at_risk_ids
+    assert never_came.id not in at_risk_ids

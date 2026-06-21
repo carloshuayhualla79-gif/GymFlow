@@ -27,6 +27,18 @@ const DOCUMENT_TYPES = [
   { value: "other", label: "Otro" },
 ];
 
+// Largo exacto solo para documentos peruanos de formato fijo y numérico.
+// CE no tiene un estándar único confiable y pasaporte/otro varían por país.
+const DOC_EXACT_LENGTH: Record<string, number | undefined> = {
+  dni: 8,
+  ruc: 11,
+};
+const DOC_LABELS: Record<string, string> = {
+  dni: "DNI",
+  ce: "carné de extranjería",
+  ruc: "RUC",
+};
+
 const EMPTY: ClientFormData = {
   first_name: "",
   last_name: "",
@@ -109,8 +121,22 @@ export default function ClientFormPage() {
     const e: FieldErrors = {};
     if (!form.first_name.trim()) e.first_name = "El nombre es obligatorio.";
     if (!form.last_name.trim()) e.last_name = "El apellido es obligatorio.";
-    if (!form.document_number.trim())
+    const doc = form.document_number.trim();
+    if (!doc) {
       e.document_number = "El número de documento es obligatorio.";
+    } else {
+      // Mismas reglas que el backend: DNI y RUC con largo exacto (formato
+      // peruano fijo); CE solo exige números, sin largo fijo (no hay un
+      // estándar único confiable); pasaporte/otro quedan libres.
+      const exactLength = DOC_EXACT_LENGTH[form.document_type];
+      if ((form.document_type === "dni" || form.document_type === "ce" || form.document_type === "ruc") && !/^\d+$/.test(doc)) {
+        e.document_number = `El ${DOC_LABELS[form.document_type]} debe contener solo números.`;
+      } else if (exactLength && doc.length !== exactLength) {
+        e.document_number = `El ${DOC_LABELS[form.document_type]} debe tener exactamente ${exactLength} dígitos.`;
+      }
+    }
+    if (form.phone.trim() && !/^\d{9}$/.test(form.phone.trim()))
+      e.phone = "El teléfono debe tener exactamente 9 dígitos, solo números.";
     if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email))
       e.email = "Email inválido.";
     if (form.birth_date && form.birth_date > localTodayISO())
@@ -211,6 +237,12 @@ export default function ClientFormPage() {
                 type="text"
                 value={form.document_number}
                 onChange={(e) => setField("document_number", e.target.value)}
+                maxLength={DOC_EXACT_LENGTH[form.document_type] ?? 20}
+                placeholder={
+                  DOC_EXACT_LENGTH[form.document_type]
+                    ? `${DOC_EXACT_LENGTH[form.document_type]} dígitos exactos`
+                    : undefined
+                }
                 className={inputCls(!!errors.document_number)}
               />
             </Field>
@@ -223,6 +255,8 @@ export default function ClientFormPage() {
               type="tel"
               value={form.phone}
               onChange={(e) => setField("phone", e.target.value)}
+              maxLength={9}
+              placeholder="9 dígitos exactos"
               className={inputCls(!!errors.phone)}
             />
           </Field>

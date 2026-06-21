@@ -118,6 +118,79 @@ def test_duplicate_document_rejected(auth, admin_a, gym_a, make_client):
     assert "document_number" in resp.data["detail"]
 
 
+@pytest.mark.parametrize("document_number", ["1234567", "123456789", "1234567a"])
+def test_dni_must_be_exactly_8_digits(auth, admin_a, document_number):
+    payload = {
+        "first_name": "Mal", "last_name": "Dni",
+        "document_type": "dni", "document_number": document_number,
+    }
+    resp = auth(admin_a).post(CLIENTS_URL, payload, format="json")
+    assert resp.status_code == 400
+    assert "document_number" in resp.data["detail"]
+
+
+@pytest.mark.parametrize("document_number", ["1234567890", "123456789012", "1234567890a"])
+def test_ruc_must_be_exactly_11_digits(auth, admin_a, document_number):
+    payload = {
+        "first_name": "Mal", "last_name": "Ruc",
+        "document_type": "ruc", "document_number": document_number,
+    }
+    resp = auth(admin_a).post(CLIENTS_URL, payload, format="json")
+    assert resp.status_code == 400
+    assert "document_number" in resp.data["detail"]
+
+
+def test_ce_only_requires_digits_no_fixed_length(auth, admin_a):
+    # CE no tiene largo fijo validado (a propósito), solo debe ser numérico.
+    payload = {
+        "first_name": "Carne", "last_name": "Extranjeria",
+        "document_type": "ce", "document_number": "12345",
+    }
+    resp = auth(admin_a).post(CLIENTS_URL, payload, format="json")
+    assert resp.status_code == 201
+
+
+def test_ce_rejects_non_digits(auth, admin_a):
+    payload = {
+        "first_name": "Carne", "last_name": "Malo",
+        "document_type": "ce", "document_number": "ABC123",
+    }
+    resp = auth(admin_a).post(CLIENTS_URL, payload, format="json")
+    assert resp.status_code == 400
+    assert "document_number" in resp.data["detail"]
+
+
+def test_passport_has_no_format_restriction(auth, admin_a):
+    # Pasaporte varía por país: alfanumérico y sin largo fijo, a propósito.
+    payload = {
+        "first_name": "Pasa", "last_name": "Porte",
+        "document_type": "passport", "document_number": "AB1234567",
+    }
+    resp = auth(admin_a).post(CLIENTS_URL, payload, format="json")
+    assert resp.status_code == 201
+
+
+@pytest.mark.parametrize("phone", ["12345678", "1234567890", "98765432a"])
+def test_phone_must_be_exactly_9_digits(auth, admin_a, phone):
+    payload = {
+        "first_name": "Mal", "last_name": "Telefono",
+        "document_type": "dni", "document_number": "44556677",
+        "phone": phone,
+    }
+    resp = auth(admin_a).post(CLIENTS_URL, payload, format="json")
+    assert resp.status_code == 400
+    assert "phone" in resp.data["detail"]
+
+
+def test_phone_is_optional(auth, admin_a):
+    payload = {
+        "first_name": "Sin", "last_name": "Telefono",
+        "document_type": "dni", "document_number": "44556688",
+    }
+    resp = auth(admin_a).post(CLIENTS_URL, payload, format="json")
+    assert resp.status_code == 201
+
+
 # ── Aislamiento multi-tenant (cross-tenant) ───────────────────────────────────
 def test_user_only_sees_own_gym_clients(auth, admin_a, gym_a, gym_b, make_client):
     make_client(gym_a)

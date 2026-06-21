@@ -2,6 +2,18 @@ from django.utils import timezone
 from rest_framework import serializers
 from .models import Client
 
+# Largo exacto para documentos peruanos cuyo formato es fijo y numérico.
+# CE (carné de extranjería) y pasaporte/otro quedan sin largo fijo: el CE no
+# tiene un estándar único confiable y el pasaporte varía según el país.
+DOCUMENT_EXACT_LENGTH = {
+    Client.DocumentType.DNI: 8,
+    Client.DocumentType.RUC: 11,
+}
+DOCUMENT_LABELS = {
+    Client.DocumentType.DNI: "DNI",
+    Client.DocumentType.RUC: "RUC",
+}
+
 
 class ClientSerializer(serializers.ModelSerializer):
     full_name = serializers.SerializerMethodField()
@@ -40,12 +52,41 @@ class ClientSerializer(serializers.ModelSerializer):
     def validate_document_number(self, value):
         return value.strip()
 
+    def validate_phone(self, value):
+        value = value.strip()
+        if not value:
+            return value
+        if not value.isdigit() or len(value) != 9:
+            raise serializers.ValidationError(
+                "El teléfono debe tener exactamente 9 dígitos, solo números."
+            )
+        return value
+
     def validate(self, attrs):
         # Documento único por gym entre clientes no eliminados (constraint condicional,
         # DRF no genera el validador automáticamente).
         document_number = attrs.get("document_number")
         if document_number is None and self.instance is not None:
             document_number = self.instance.document_number
+
+        document_type = attrs.get("document_type")
+        if document_type is None and self.instance is not None:
+            document_type = self.instance.document_type
+
+        if document_number and document_type in (
+            Client.DocumentType.DNI, Client.DocumentType.CE, Client.DocumentType.RUC,
+        ):
+            if not document_number.isdigit():
+                label = DOCUMENT_LABELS.get(document_type, "carné de extranjería")
+                raise serializers.ValidationError(
+                    {"document_number": f"El {label} debe contener solo números."}
+                )
+            exact_length = DOCUMENT_EXACT_LENGTH.get(document_type)
+            if exact_length and len(document_number) != exact_length:
+                label = DOCUMENT_LABELS[document_type]
+                raise serializers.ValidationError(
+                    {"document_number": f"El {label} debe tener exactamente {exact_length} dígitos."}
+                )
 
         gym_id = None
         if self.instance is not None:

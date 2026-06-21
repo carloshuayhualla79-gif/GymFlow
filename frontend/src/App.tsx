@@ -40,7 +40,7 @@ export default function App() {
           <Route path="/privacidad" element={<PrivacyPage />} />
           <Route path="/terminos" element={<TermsPage />} />
 
-          {/* Protegidas */}
+          {/* Protegidas — sin restricción de rol adicional (cualquier sesión) */}
           <Route element={<ProtectedRoute />}>
             <Route element={<AppLayout />}>
               <Route path="/dashboard" element={<DashboardPage />} />
@@ -50,9 +50,21 @@ export default function App() {
               <Route path="/clients/:id/edit" element={<ClientFormPage />} />
               <Route path="/memberships" element={<MembershipsPage />} />
               <Route path="/memberships/expiring" element={<ExpiringMembershipsPage />} />
+              <Route path="/attendance" element={<AttendancePage />} />
+            </Route>
+          </Route>
+
+          {/* Protegidas — solo superadmin/admin (igual que en el sidebar) */}
+          <Route element={<ProtectedRoute roles={["superadmin", "admin"]} />}>
+            <Route element={<AppLayout />}>
               <Route path="/payments" element={<PaymentsPage />} />
               <Route path="/cash" element={<CashReportPage />} />
-              <Route path="/attendance" element={<AttendancePage />} />
+            </Route>
+          </Route>
+
+          {/* Protegida — solo superadmin */}
+          <Route element={<ProtectedRoute roles={["superadmin"]} />}>
+            <Route element={<AppLayout />}>
               <Route path="/gyms" element={<GymsPage />} />
             </Route>
           </Route>

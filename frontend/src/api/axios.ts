@@ -83,7 +83,9 @@ api.interceptors.response.use(
         { refresh: refreshToken }
       );
 
-      useAuthStore.getState().setToken(data.access);
+      // El backend rota el refresh token en cada llamada; data.refresh trae
+      // el nuevo (el viejo queda en blacklist y ya no sirve).
+      useAuthStore.getState().setToken(data.access, data.refresh);
       processQueue(null, data.access);
 
       originalRequest.headers.Authorization = `Bearer ${data.access}`;

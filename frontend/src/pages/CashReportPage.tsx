@@ -4,7 +4,7 @@ import { Wallet, ChevronLeft, ChevronRight, ChevronDown, Loader2, Receipt } from
 import { useCashReport } from "@/api/dashboard";
 import { usePayments, PAYMENT_METHODS } from "@/api/payments";
 import PageHeader from "@/components/ui/PageHeader";
-import { localTodayISO } from "@/lib/utils";
+import { localTodayISO, MIN_OPERATIONAL_DATE } from "@/lib/utils";
 
 function todayISO(): string {
   return localTodayISO();
@@ -87,6 +87,7 @@ export default function CashReportPage() {
           <input
             type="date"
             value={date}
+            min={MIN_OPERATIONAL_DATE}
             max={todayISO()}
             onChange={(e) => setDate(e.target.value || todayISO())}
             className="text-sm border border-slate-300 rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500/60 focus:border-blue-400"

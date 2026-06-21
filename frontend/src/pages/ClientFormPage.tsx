@@ -12,7 +12,7 @@ import { parseApiError } from "@/lib/apiErrors";
 import AssignMembershipModal from "@/components/memberships/AssignMembershipModal";
 import PageHeader from "@/components/ui/PageHeader";
 import Button from "@/components/ui/Button";
-import { localTodayISO } from "@/lib/utils";
+import { localTodayISO, MIN_BIRTH_DATE } from "@/lib/utils";
 
 const CLIENT_FIELDS = [
   "first_name", "last_name", "document_type", "document_number",
@@ -276,6 +276,8 @@ export default function ClientFormPage() {
             <input
               type="date"
               value={form.birth_date ?? ""}
+              min={MIN_BIRTH_DATE}
+              max={localTodayISO()}
               onChange={(e) => setField("birth_date", e.target.value || null)}
               className={inputCls(!!errors.birth_date)}
             />

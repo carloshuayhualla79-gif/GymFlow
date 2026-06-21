@@ -6,7 +6,7 @@ import { useActivePlans } from "@/api/plans";
 import { useCreatePayment, PAYMENT_METHODS } from "@/api/payments";
 import { parseApiError } from "@/lib/apiErrors";
 import { toast } from "@/store/toastStore";
-import { localTodayISO } from "@/lib/utils";
+import { localTodayISO, MIN_OPERATIONAL_DATE, MAX_OPERATIONAL_DATE } from "@/lib/utils";
 
 type Mode = "assign" | "payment";
 
@@ -207,6 +207,8 @@ export default function AssignMembershipModal({
             <input
               type="date"
               value={startDate}
+              min={MIN_OPERATIONAL_DATE}
+              max={MAX_OPERATIONAL_DATE}
               onChange={(e) => setStartDate(e.target.value)}
               className="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/60 focus:border-blue-400 transition-shadow"
             />

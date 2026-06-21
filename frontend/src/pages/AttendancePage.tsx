@@ -13,7 +13,7 @@ import {
   CalendarDays,
 } from "lucide-react";
 import { useClients } from "@/api/clients";
-import { localTodayISO, parseDateOnly } from "@/lib/utils";
+import { localTodayISO, parseDateOnly, MIN_OPERATIONAL_DATE } from "@/lib/utils";
 import { useCheckIn, useAttendances } from "@/api/activity";
 import { parseApiError } from "@/lib/apiErrors";
 import MembershipBadge from "@/components/clients/MembershipBadge";
@@ -384,6 +384,7 @@ export default function AttendancePage() {
                 <input
                   type="date"
                   value={historyDate}
+                  min={MIN_OPERATIONAL_DATE}
                   max={todayISO()}
                   onChange={(e) => { setHistoryDate(e.target.value); setHistoryPage(1); }}
                   className="text-xs border border-slate-300 rounded-xl px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500/60 focus:border-blue-400 transition-shadow"

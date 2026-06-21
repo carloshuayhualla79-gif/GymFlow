@@ -7,7 +7,7 @@ import PageHeader from "@/components/ui/PageHeader";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
-import { parseDateOnly } from "@/lib/utils";
+import { parseDateOnly, localTodayISO, MIN_OPERATIONAL_DATE } from "@/lib/utils";
 
 const PAGE_SIZE = 15;
 
@@ -128,6 +128,8 @@ export default function PaymentsPage() {
               label="Desde"
               type="date"
               value={dateFrom}
+              min={MIN_OPERATIONAL_DATE}
+              max={localTodayISO()}
               onChange={(e) => { setDateFrom(e.target.value); applyFilter(); }}
               className="w-auto"
             />
@@ -136,6 +138,8 @@ export default function PaymentsPage() {
               label="Hasta"
               type="date"
               value={dateTo}
+              min={MIN_OPERATIONAL_DATE}
+              max={localTodayISO()}
               onChange={(e) => { setDateTo(e.target.value); applyFilter(); }}
               className="w-auto"
             />

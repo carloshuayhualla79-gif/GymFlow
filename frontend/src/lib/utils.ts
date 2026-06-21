@@ -27,3 +27,14 @@ export function localTodayISO(): string {
 export function parseDateOnly(iso: string): Date {
   return new Date(`${iso}T00:00:00`);
 }
+
+/**
+ * Rangos para los <input type="date">. Sin un atributo `max` explícito, el
+ * límite interno del input es el año 275760 (el máximo representable por
+ * Date en JS), así que el campo de año del navegador deja escribir hasta 6
+ * dígitos. Fijar min/max con años de 4 dígitos hace que el navegador limite
+ * el campo de año a esa misma cantidad de dígitos.
+ */
+export const MIN_BIRTH_DATE = "1900-01-01";
+export const MIN_OPERATIONAL_DATE = "2020-01-01";
+export const MAX_OPERATIONAL_DATE = "2099-12-31";

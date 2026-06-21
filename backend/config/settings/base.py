@@ -137,7 +137,6 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "anon": "100/hour",
         "user": "1000/hour",
-        "signup": "10/hour",
         # Anti fuerza-bruta en el login: máximo 10 intentos por minuto por IP.
         "login": "10/min",
         # Check-in manual: una recepción real no pasa de unas pocas entradas

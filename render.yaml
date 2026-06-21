@@ -53,6 +53,18 @@ services:
         sync: false
       - key: BILLING_PLAN_PRICE
         value: "99.00"
+      # Cloudflare R2: storage de fotos de clientes (persistente; el disco de
+      # Render se borra en cada reinicio). Valores cargados a mano en el panel.
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_BUCKET_NAME
+        sync: false
+      - key: R2_PUBLIC_URL
+        sync: false
 
   # ── Cron: actualizar membresías vencidas + alertas de vencimiento ────────────
   # OJO: sin este servicio, Membership.status nunca se recalcula solo (no hay

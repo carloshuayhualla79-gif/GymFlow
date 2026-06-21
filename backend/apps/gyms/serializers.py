@@ -25,6 +25,9 @@ class GymSerializer(serializers.ModelSerializer):
         return obj.clients.filter(deleted_at__isnull=True).count()
 
     def get_admin_email(self, obj):
+        # Anotado en el queryset cuando está disponible (evita N+1); si no, query directa.
+        if hasattr(obj, "admin_email_annotated"):
+            return obj.admin_email_annotated
         admin = (
             User.objects.filter(gym_id=obj.id, role="admin", deleted_at__isnull=True)
             .order_by("date_joined")

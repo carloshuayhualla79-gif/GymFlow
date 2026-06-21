@@ -2,7 +2,7 @@ import logging
 import secrets
 
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import Count, OuterRef, Q, Subquery
 from rest_framework import viewsets, mixins, status
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
@@ -39,10 +39,20 @@ class GymViewSet(
 
     def get_queryset(self):
         user = self.request.user
+        # admin_email_annotated evita un query por gym en el serializer
+        # (N+1): se resuelve en una sola sentencia con subquery correlacionada.
+        admin_email_subquery = (
+            User.objects.filter(
+                gym_id=OuterRef("pk"), role=User.Role.ADMIN, deleted_at__isnull=True
+            )
+            .order_by("date_joined")
+            .values("email")[:1]
+        )
         qs = Gym.objects.annotate(
             client_count_annotated=Count(
                 "clients", filter=Q(clients__deleted_at__isnull=True)
-            )
+            ),
+            admin_email_annotated=Subquery(admin_email_subquery),
         )
         if user.role == "superadmin":
             return qs.order_by("-created_at")

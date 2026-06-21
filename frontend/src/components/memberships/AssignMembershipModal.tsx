@@ -72,7 +72,6 @@ export default function AssignMembershipModal({
 
   const [planId, setPlanId] = useState("");
   const [startDate, setStartDate] = useState(today());
-  const [amount, setAmount] = useState("");
   const [method, setMethod] = useState("cash");
   const [reference, setReference] = useState("");
   const [notes, setNotes] = useState("");
@@ -90,7 +89,6 @@ export default function AssignMembershipModal({
     if (open) {
       setPlanId(defaultPlanId ?? "");
       setStartDate(today());
-      setAmount("");
       setMethod("cash");
       setReference("");
       setNotes("");
@@ -98,12 +96,9 @@ export default function AssignMembershipModal({
     }
   }
 
-  // Al elegir plan: pre-rellenar precio (ajuste en fase de render).
-  const [prevPlanId, setPrevPlanId] = useState(planId);
-  if (planId !== prevPlanId) {
-    setPrevPlanId(planId);
-    if (selectedPlan) setAmount(selectedPlan.price);
-  }
+  // El monto siempre es el precio del plan: no se permite cobrar menos
+  // (ni más) desde aquí, para evitar montos inferiores por error.
+  const amount = selectedPlan?.price ?? "";
 
   const endDatePreview =
     selectedPlan && startDate
@@ -117,11 +112,6 @@ export default function AssignMembershipModal({
     setError("");
     if (!selectedPlan) {
       setError("Selecciona un plan.");
-      return;
-    }
-    const amt = Number(amount);
-    if (!amount || Number.isNaN(amt) || amt <= 0) {
-      setError("El monto debe ser mayor a 0.");
       return;
     }
     try {
@@ -215,22 +205,12 @@ export default function AssignMembershipModal({
           </div>
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">
-              Monto pagado <span className="text-red-500">*</span>
+              Monto a pagar
             </label>
-            <div className="relative">
-              {symbol && (
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">
-                  {symbol}
-                </span>
-              )}
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                className={`w-full ${symbol ? "pl-8" : "pl-4"} pr-4 py-2.5 border border-slate-300 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/60 focus:border-blue-400 transition-shadow`}
-              />
+            {/* Fijo según el plan elegido: no se puede editar para evitar
+                que se registre un monto inferior al precio del plan. */}
+            <div className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm bg-slate-50 text-slate-700 tabular-nums">
+              {selectedPlan ? `${symbol} ${Number(amount).toFixed(2)}` : "—"}
             </div>
           </div>
         </div>

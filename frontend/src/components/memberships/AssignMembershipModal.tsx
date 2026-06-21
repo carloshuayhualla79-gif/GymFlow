@@ -19,6 +19,12 @@ interface Props {
   defaultPlanId?: string;
   /** Sobrescribe el título del modal (p. ej. "Renovar membresía"). */
   title?: string;
+  /**
+   * Si es false, no se puede cerrar el modal sin asignar una membresía
+   * (la X, el fondo y Escape muestran un aviso en vez de cerrar, y se
+   * oculta "Cancelar"). Por defecto true.
+   */
+  dismissible?: boolean;
 }
 
 const CURRENCY_SYMBOL: Record<string, string> = { PEN: "S/", USD: "$" };
@@ -58,6 +64,7 @@ export default function AssignMembershipModal({
   mode = "assign",
   defaultPlanId,
   title,
+  dismissible = true,
 }: Props) {
   const { data: plans, isLoading: loadingPlans } = useActivePlans();
   const createPayment = useCreatePayment();
@@ -140,8 +147,18 @@ export default function AssignMembershipModal({
     ? CURRENCY_SYMBOL[selectedPlan.currency] ?? selectedPlan.currency
     : "";
 
+  // Cuando no es dismissible (p. ej. recién creado el cliente), la X, el
+  // fondo y Escape no cierran el modal: solo avisan que falta elegir un plan.
+  const handleAttemptClose = () => {
+    if (!dismissible) {
+      toast.error("Debes elegir una membresía para continuar.");
+      return;
+    }
+    onClose();
+  };
+
   return (
-    <Modal open={open} onClose={onClose} title={title ?? copy.title}>
+    <Modal open={open} onClose={handleAttemptClose} title={title ?? copy.title}>
       <form onSubmit={handleSubmit} className="space-y-4">
         {hasActiveMembership && (
           <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl p-3">
@@ -278,9 +295,11 @@ export default function AssignMembershipModal({
         )}
 
         <div className="flex justify-end gap-3 pt-1">
-          <Button type="button" variant="ghost" onClick={onClose}>
-            Cancelar
-          </Button>
+          {dismissible && (
+            <Button type="button" variant="ghost" onClick={onClose}>
+              Cancelar
+            </Button>
+          )}
           <Button type="submit" loading={createPayment.isPending} disabled={!selectedPlan}>
             {copy.submit}
           </Button>

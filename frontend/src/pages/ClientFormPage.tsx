@@ -364,14 +364,17 @@ export default function ClientFormPage() {
         </div>
       </form>
 
-      {/* Tras crear un cliente nuevo, ofrecer asignarle una membresía.
-          Cancelar = sin membresía; ambas opciones llevan al listado. */}
+      {/* Tras crear un cliente nuevo, es obligatorio asignarle una
+          membresía: no se puede cerrar con la X, el fondo o Escape (eso
+          dejaba clientes sin membresía por error). Solo se cierra al
+          asignar una membresía con éxito. */}
       {newClientId && (
         <AssignMembershipModal
           open={!!newClientId}
           clientId={newClientId}
           hasActiveMembership={false}
           mode="assign"
+          dismissible={false}
           onClose={() => {
             setNewClientId(null);
             navigate("/clients", { replace: true });

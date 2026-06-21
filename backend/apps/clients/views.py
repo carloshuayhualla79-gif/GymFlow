@@ -1,6 +1,10 @@
+import io
 import unicodedata
+import uuid
 
 from django.utils import timezone
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
 from django.db import connection, transaction
 from django.db.models import Q, Prefetch
 from rest_framework import viewsets, status
@@ -125,6 +129,66 @@ class ClientDeleteAllView(APIView):
         ).update(status=Membership.Status.CANCELLED, frozen_at=None)
         DashboardService.invalidate_cache(gym_id)
         return Response({"deleted": updated}, status=status.HTTP_200_OK)
+
+
+class ClientPhotoUploadView(APIView):
+    """
+    Sube la foto de un cliente, la optimiza (corrige orientación, redimensiona
+    y comprime) y devuelve su URL pública. NO modifica al cliente: el frontend
+    guarda la URL devuelta en el campo photo_url al crear/editar. Así funciona
+    igual en el alta (aún sin id) y en la edición.
+
+    El archivo se guarda con el almacenamiento por defecto: en producción es
+    Cloudflare R2 (URLs públicas persistentes); en desarrollo, disco local.
+    """
+    permission_classes = [IsAuthenticated, IsTrainer, HasActiveSubscription]
+    parser_classes = [MultiPartParser]
+
+    MAX_FILE_SIZE = 5 * 1024 * 1024  # 5 MB
+    MAX_DIM = 600  # lado máximo en píxeles (es un avatar, no necesita más)
+
+    def post(self, request):
+        from PIL import Image, ImageOps, UnidentifiedImageError
+
+        gym_id = resolve_gym_id(request)
+        if not gym_id:
+            return Response({"error": "Se requiere gym_id."}, status=status.HTTP_400_BAD_REQUEST)
+
+        file = request.FILES.get("file")
+        if not file:
+            return Response({"error": "Se requiere un archivo de imagen."}, status=status.HTTP_400_BAD_REQUEST)
+        if file.size > self.MAX_FILE_SIZE:
+            return Response(
+                {"error": "La imagen es demasiado grande (máximo 5 MB)."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            img = Image.open(file)
+            img = ImageOps.exif_transpose(img)  # corrige orientación de fotos de celular
+            img = img.convert("RGB")
+        except (UnidentifiedImageError, OSError):
+            return Response(
+                {"error": "El archivo no es una imagen válida."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        # Redimensiona manteniendo proporción: menos almacenamiento y carga.
+        img.thumbnail((self.MAX_DIM, self.MAX_DIM), Image.LANCZOS)
+
+        buffer = io.BytesIO()
+        img.save(buffer, format="JPEG", quality=85, optimize=True)
+        buffer.seek(0)
+
+        name = f"clients/photos/{gym_id}/{uuid.uuid4().hex}.jpg"
+        saved_name = default_storage.save(name, ContentFile(buffer.read()))
+        url = default_storage.url(saved_name)
+        # En disco local la URL es relativa (/media/...); el frontend la necesita
+        # absoluta. En R2 ya viene absoluta, así que no se toca.
+        if url.startswith("/"):
+            url = request.build_absolute_uri(url)
+
+        return Response({"photo_url": url}, status=status.HTTP_201_CREATED)
 
 
 class ClientImportView(APIView):

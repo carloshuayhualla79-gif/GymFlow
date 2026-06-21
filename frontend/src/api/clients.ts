@@ -93,3 +93,20 @@ export function useUpdateClient(id: string) {
     },
   });
 }
+
+// Sube una imagen, el backend la optimiza y devuelve su URL pública. Esa URL
+// se guarda luego en photo_url al crear/editar el cliente.
+export function useUploadClientPhoto() {
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const form = new FormData();
+      form.append("file", file);
+      const { data } = await api.post<{ photo_url: string }>(
+        "/clients/upload-photo/",
+        form,
+        { headers: { "Content-Type": "multipart/form-data" } }
+      );
+      return data.photo_url;
+    },
+  });
+}

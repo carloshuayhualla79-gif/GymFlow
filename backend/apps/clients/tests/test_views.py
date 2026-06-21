@@ -32,8 +32,53 @@ def _xlsx(headers, rows):
     )
 
 
+def _png_upload(name="foto.png", size=(120, 120)):
+    """Construye una imagen PNG en memoria lista para subir."""
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.new("RGB", size, (90, 120, 200)).save(buf, format="PNG")
+    buf.seek(0)
+    return SimpleUploadedFile(name, buf.read(), content_type="image/png")
+
+
 def detail_url(client_id):
     return f"{CLIENTS_URL}{client_id}/"
+
+
+UPLOAD_PHOTO_URL = "/api/v1/clients/upload-photo/"
+
+
+def test_upload_photo_returns_url(auth, admin_a, settings, tmp_path):
+    settings.MEDIA_ROOT = str(tmp_path)
+    resp = auth(admin_a).post(UPLOAD_PHOTO_URL, {"file": _png_upload()}, format="multipart")
+    assert resp.status_code == 201
+    url = resp.data["photo_url"]
+    assert "clients/photos/" in url
+    assert url.endswith(".jpg")  # toda foto se normaliza a JPEG optimizado
+
+
+def test_trainer_can_upload_photo(auth, trainer_a, settings, tmp_path):
+    settings.MEDIA_ROOT = str(tmp_path)
+    resp = auth(trainer_a).post(UPLOAD_PHOTO_URL, {"file": _png_upload()}, format="multipart")
+    assert resp.status_code == 201
+
+
+def test_upload_photo_requires_authentication(api_client):
+    resp = api_client.post(UPLOAD_PHOTO_URL, {"file": _png_upload()}, format="multipart")
+    assert resp.status_code == 401
+
+
+def test_upload_photo_rejects_non_image(auth, admin_a, settings, tmp_path):
+    settings.MEDIA_ROOT = str(tmp_path)
+    bad = SimpleUploadedFile("no.jpg", b"esto no es una imagen", content_type="image/jpeg")
+    resp = auth(admin_a).post(UPLOAD_PHOTO_URL, {"file": bad}, format="multipart")
+    assert resp.status_code == 400
+
+
+def test_upload_photo_rejects_oversized(auth, admin_a):
+    big = SimpleUploadedFile("big.jpg", b"x" * (5 * 1024 * 1024 + 1), content_type="image/jpeg")
+    resp = auth(admin_a).post(UPLOAD_PHOTO_URL, {"file": big}, format="multipart")
+    assert resp.status_code == 400
 
 
 # ── Autenticación ─────────────────────────────────────────────────────────────

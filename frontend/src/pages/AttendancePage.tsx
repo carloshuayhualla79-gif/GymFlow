@@ -52,6 +52,33 @@ const METHOD_LABELS: Record<string, string> = {
   card: "Tarjeta",
 };
 
+// ── Avatar: foto del cliente o iniciales como respaldo ─────────
+function Avatar({
+  photoUrl,
+  initials,
+  sizeClass,
+  fallbackClass,
+}: {
+  photoUrl?: string | null;
+  initials: string;
+  sizeClass: string; // ej. "w-10 h-10"
+  fallbackClass: string; // colores/tamaño de texto del respaldo
+}) {
+  return (
+    <div
+      className={`${sizeClass} rounded-full overflow-hidden shrink-0 flex items-center justify-center font-semibold ${
+        photoUrl ? "bg-slate-100" : fallbackClass
+      }`}
+    >
+      {photoUrl ? (
+        <img src={photoUrl} alt={initials} className="w-full h-full object-cover" />
+      ) : (
+        initials
+      )}
+    </div>
+  );
+}
+
 // ── Client search combobox ────────────────────────────────────
 
 interface ClientSearchProps {
@@ -88,9 +115,12 @@ function ClientSearch({ selected, onSelect, disabled }: ClientSearchProps) {
     return (
       <div className="flex items-center justify-between bg-blue-50 border border-blue-200 rounded-xl px-4 py-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center text-sm font-semibold shrink-0">
-            {selected.first_name.charAt(0)}{selected.last_name.charAt(0)}
-          </div>
+          <Avatar
+            photoUrl={selected.photo_url}
+            initials={`${selected.first_name.charAt(0)}${selected.last_name.charAt(0)}`}
+            sizeClass="w-14 h-14"
+            fallbackClass="bg-blue-600 text-white text-base"
+          />
           <div>
             <p className="font-semibold text-slate-800">{selected.full_name}</p>
             <div className="flex items-center gap-2 mt-0.5">
@@ -142,9 +172,12 @@ function ClientSearch({ selected, onSelect, disabled }: ClientSearchProps) {
                 onClick={() => { onSelect(c); setQuery(""); setOpen(false); }}
                 className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 text-left transition-colors"
               >
-                <div className="w-8 h-8 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-xs font-semibold shrink-0">
-                  {c.first_name.charAt(0)}{c.last_name.charAt(0)}
-                </div>
+                <Avatar
+                  photoUrl={c.photo_url}
+                  initials={`${c.first_name.charAt(0)}${c.last_name.charAt(0)}`}
+                  sizeClass="w-8 h-8"
+                  fallbackClass="bg-slate-200 text-slate-600 text-xs"
+                />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-slate-800 truncate">{c.full_name}</p>
                   <p className="text-xs text-slate-400 font-mono">{c.client_code}</p>
@@ -385,9 +418,12 @@ export default function AttendancePage() {
               <ul className="divide-y divide-slate-100">
                 {history.results.map((a) => (
                   <li key={a.id} className="flex items-center gap-3 px-4 py-3 hover:bg-slate-50 transition-colors">
-                    <div className="w-9 h-9 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs font-bold shrink-0">
-                      {a.client_name.split(" ").map((n) => n[0]).slice(0, 2).join("")}
-                    </div>
+                    <Avatar
+                      photoUrl={a.client_photo_url}
+                      initials={a.client_name.split(" ").map((n) => n[0]).slice(0, 2).join("")}
+                      sizeClass="w-9 h-9"
+                      fallbackClass="bg-emerald-100 text-emerald-700 text-xs"
+                    />
                     <div className="flex-1 min-w-0">
                       <Link
                         to={`/clients/${a.client}`}

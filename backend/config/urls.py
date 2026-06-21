@@ -25,6 +25,10 @@ urlpatterns = [
 
 if settings.DEBUG:
     import debug_toolbar
+    from django.conf.urls.static import static
     urlpatterns = [
         path("__debug__/", include(debug_toolbar.urls)),
     ] + urlpatterns
+    # Servir archivos subidos (fotos de clientes) en desarrollo. En producción
+    # los sirve Cloudflare R2 directamente, no Django.
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

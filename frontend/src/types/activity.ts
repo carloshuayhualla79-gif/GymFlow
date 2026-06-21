@@ -3,6 +3,7 @@ export interface Attendance {
   client: string;
   client_name: string;
   client_code: string;
+  client_photo_url: string | null;
   registered_by_name: string | null;
   check_in_time: string; // ISO datetime
   check_in_method: string;

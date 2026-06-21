@@ -13,12 +13,13 @@ class CheckInSerializer(serializers.Serializer):
 class AttendanceSerializer(serializers.ModelSerializer):
     client_name = serializers.SerializerMethodField()
     client_code = serializers.SerializerMethodField()
+    client_photo_url = serializers.SerializerMethodField()
     registered_by_name = serializers.SerializerMethodField()
 
     class Meta:
         model = Attendance
         fields = [
-            "id", "gym", "client", "client_name", "client_code",
+            "id", "gym", "client", "client_name", "client_code", "client_photo_url",
             "registered_by", "registered_by_name",
             "check_in_time", "check_in_method", "notes",
         ]
@@ -29,6 +30,9 @@ class AttendanceSerializer(serializers.ModelSerializer):
 
     def get_client_code(self, obj):
         return obj.client.client_code
+
+    def get_client_photo_url(self, obj):
+        return obj.client.photo_url or None
 
     def get_registered_by_name(self, obj):
         if obj.registered_by:

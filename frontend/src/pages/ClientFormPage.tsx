@@ -1,10 +1,11 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Loader2, AlertCircle } from "lucide-react";
+import { ArrowLeft, Loader2, AlertCircle, Camera, Upload } from "lucide-react";
 import {
   useClient,
   useCreateClient,
   useUpdateClient,
+  useUploadClientPhoto,
   type ClientFormData,
 } from "@/api/clients";
 import { parseApiError } from "@/lib/apiErrors";
@@ -55,6 +56,11 @@ export default function ClientFormPage() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState("");
 
+  // Subida de foto
+  const uploadPhoto = useUploadClientPhoto();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [photoError, setPhotoError] = useState("");
+
   // Cliente recién creado → abre el modal de asignar membresía.
   const [newClientId, setNewClientId] = useState<string | null>(null);
 
@@ -84,6 +90,20 @@ export default function ClientFormPage() {
     setForm((f) => ({ ...f, [key]: value }));
     setErrors((e) => ({ ...e, [key]: undefined }));
   };
+
+  async function handlePhotoChange(ev: React.ChangeEvent<HTMLInputElement>) {
+    const file = ev.target.files?.[0];
+    ev.target.value = ""; // permite volver a elegir el mismo archivo
+    if (!file) return;
+    setPhotoError("");
+    try {
+      const url = await uploadPhoto.mutateAsync(file);
+      setField("photo_url", url);
+    } catch (err: unknown) {
+      const { general } = parseApiError(err);
+      setPhotoError(general || "No se pudo subir la imagen.");
+    }
+  }
 
   function validate(): boolean {
     const e: FieldErrors = {};
@@ -240,14 +260,48 @@ export default function ClientFormPage() {
           </Field>
         </div>
 
-        <Field label="Foto (URL)" error={errors.photo_url}>
-          <input
-            type="url"
-            value={form.photo_url}
-            onChange={(e) => setField("photo_url", e.target.value)}
-            placeholder="https://…"
-            className={inputCls(!!errors.photo_url)}
-          />
+        <Field label="Foto del cliente (para reconocerlo en el check-in)" error={photoError}>
+          <div className="flex items-center gap-4">
+            <div className="w-20 h-20 rounded-full overflow-hidden bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0">
+              {form.photo_url ? (
+                <img
+                  src={form.photo_url}
+                  alt="Foto del cliente"
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <Camera size={24} className="text-slate-300" />
+              )}
+            </div>
+            <div className="flex flex-col items-start gap-1.5">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={handlePhotoChange}
+              />
+              <Button
+                type="button"
+                variant="secondary"
+                icon={<Upload size={15} />}
+                loading={uploadPhoto.isPending}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                {form.photo_url ? "Cambiar foto" : "Subir foto"}
+              </Button>
+              {form.photo_url && !uploadPhoto.isPending && (
+                <button
+                  type="button"
+                  onClick={() => setField("photo_url", "")}
+                  className="text-xs text-red-600 hover:underline"
+                >
+                  Quitar foto
+                </button>
+              )}
+              <p className="text-xs text-slate-400">JPG o PNG, máximo 5 MB.</p>
+            </div>
+          </div>
         </Field>
 
         <Field label="Notas" error={errors.notes}>

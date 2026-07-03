@@ -70,3 +70,62 @@ def test_invalid_date_filter_returns_400_not_500(auth, admin_a):
 
     resp = auth(admin_a).get(PAYMENTS_URL, {"date_to": "31-12-2026"})  # formato incorrecto
     assert resp.status_code == 400
+
+
+# ── summary y export ──────────────────────────────────────────────────────────
+
+def test_summary_totals_and_by_method(auth, admin_a, gym_a, make_client, make_plan):
+    from apps.payments.services import PaymentService
+    c = make_client(gym_a); p = make_plan(gym_a)
+    PaymentService.create_with_membership(gym_id=gym_a.id, client_id=c.id, plan_id=p.id, amount="80", method="cash")
+    PaymentService.create_with_membership(gym_id=gym_a.id, client_id=c.id, plan_id=p.id, amount="20", method="yape")
+
+    resp = auth(admin_a).get(PAYMENTS_URL + "summary/")
+    assert resp.status_code == 200
+    assert resp.data["count"] == 2
+    assert float(resp.data["total"]) == 100.0
+    methods = {row["method"]: row for row in resp.data["by_method"]}
+    assert float(methods["cash"]["total"]) == 80.0
+    assert float(methods["yape"]["total"]) == 20.0
+
+
+def test_summary_respects_filters(auth, admin_a, gym_a, make_client, make_plan):
+    from apps.payments.services import PaymentService
+    c = make_client(gym_a); p = make_plan(gym_a)
+    PaymentService.create_with_membership(gym_id=gym_a.id, client_id=c.id, plan_id=p.id, amount="80", method="cash")
+    PaymentService.create_with_membership(gym_id=gym_a.id, client_id=c.id, plan_id=p.id, amount="20", method="yape")
+
+    resp = auth(admin_a).get(PAYMENTS_URL + "summary/", {"method": "cash"})
+    assert resp.status_code == 200
+    assert resp.data["count"] == 1
+    assert float(resp.data["total"]) == 80.0
+
+
+def test_summary_is_gym_scoped(auth, admin_a, gym_a, gym_b, make_client, make_plan):
+    from apps.payments.services import PaymentService
+    cb = make_client(gym_b); pb = make_plan(gym_b)
+    PaymentService.create_with_membership(gym_id=gym_b.id, client_id=cb.id, plan_id=pb.id, amount="500", method="cash")
+
+    resp = auth(admin_a).get(PAYMENTS_URL + "summary/")
+    assert resp.status_code == 200
+    assert resp.data["count"] == 0
+
+
+def test_trainer_cannot_see_summary_or_export(auth, trainer_a):
+    assert auth(trainer_a).get(PAYMENTS_URL + "summary/").status_code == 403
+    assert auth(trainer_a).get(PAYMENTS_URL + "export/").status_code == 403
+
+
+def test_export_returns_csv_with_rows(auth, admin_a, gym_a, make_client, make_plan):
+    from apps.payments.services import PaymentService
+    c = make_client(gym_a); p = make_plan(gym_a)
+    PaymentService.create_with_membership(gym_id=gym_a.id, client_id=c.id, plan_id=p.id, amount="80", method="cash")
+
+    resp = auth(admin_a).get(PAYMENTS_URL + "export/")
+    assert resp.status_code == 200
+    assert resp["Content-Type"].startswith("text/csv")
+    assert "attachment" in resp["Content-Disposition"]
+    body = resp.content.decode("utf-8-sig")
+    lines = [l for l in body.splitlines() if l.strip()]
+    assert lines[0].startswith("Fecha;Hora;Cliente")
+    assert len(lines) == 2  # cabecera + 1 pago

@@ -1,6 +1,11 @@
+import csv
 from datetime import date
 
+from django.db.models import Count, Sum
+from django.http import HttpResponse
+from django.utils import timezone
 from rest_framework import viewsets, mixins, status
+from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
@@ -50,6 +55,71 @@ class PaymentViewSet(
         if v := p.get("date_to", "").strip():
             qs = qs.filter(created_at__date__lte=_parse_date_param(v))
         return qs
+
+    @action(detail=False, methods=["get"],
+            permission_classes=[IsAuthenticated, IsGymAdmin, HasActiveSubscription])
+    def summary(self, request):
+        """Total, nº de pagos y desglose por método del período filtrado.
+
+        Respeta los mismos filtros que el listado (client_id, method,
+        date_from, date_to): la pantalla de Pagos muestra cuánto sumó
+        exactamente lo que el usuario está viendo.
+        """
+        qs = self.get_queryset()
+        totals = qs.aggregate(total=Sum("amount"), count=Count("id"))
+        method_labels = dict(Payment.Method.choices)
+        by_method = [
+            {
+                "method": row["method"],
+                "label": method_labels.get(row["method"], row["method"]),
+                "total": str(row["total"] or 0),
+                "count": row["count"],
+            }
+            for row in qs.values("method")
+            .annotate(total=Sum("amount"), count=Count("id"))
+            .order_by("-total")
+        ]
+        return Response({
+            "total": str(totals["total"] or 0),
+            "count": totals["count"] or 0,
+            "by_method": by_method,
+        })
+
+    @action(detail=False, methods=["get"],
+            permission_classes=[IsAuthenticated, IsGymAdmin, HasActiveSubscription])
+    def export(self, request):
+        """Exporta el período filtrado a CSV compatible con Excel.
+
+        UTF-8 con BOM y separador ';' — sin ambos, el Excel configurado en
+        español (es-PE) muestra tildes rotas o mete toda la fila en una celda.
+        """
+        qs = self.get_queryset()
+        response = HttpResponse(content_type="text/csv; charset=utf-8")
+        filename = f"pagos_{timezone.localdate().isoformat()}.csv"
+        response["Content-Disposition"] = f'attachment; filename="{filename}"'
+        response.write("﻿")  # BOM: Excel detecta UTF-8
+
+        writer = csv.writer(response, delimiter=";")
+        method_labels = dict(Payment.Method.choices)
+        writer.writerow([
+            "Fecha", "Hora", "Cliente", "Plan", "Monto", "Moneda",
+            "Método", "Referencia", "Vence membresía", "Notas",
+        ])
+        for p in qs.iterator():
+            local_dt = timezone.localtime(p.created_at)
+            writer.writerow([
+                local_dt.strftime("%d/%m/%Y"),
+                local_dt.strftime("%H:%M"),
+                f"{p.client.first_name} {p.client.last_name}",
+                p.membership.plan.name if p.membership and p.membership.plan else "",
+                p.amount,
+                p.currency,
+                method_labels.get(p.method, p.method),
+                p.reference,
+                p.membership.end_date.strftime("%d/%m/%Y") if p.membership else "",
+                p.notes,
+            ])
+        return response
 
     def create(self, request, *args, **kwargs):
         serializer = PaymentCreateSerializer(data=request.data)

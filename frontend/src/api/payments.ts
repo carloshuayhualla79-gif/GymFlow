@@ -23,6 +23,40 @@ export function usePayments(params: PaymentsParams = {}, enabled = true) {
   });
 }
 
+export interface PaymentsSummary {
+  total: string;
+  count: number;
+  by_method: { method: string; label: string; total: string; count: number }[];
+}
+
+/** Total y desglose por método del período filtrado (mismos filtros que el listado). */
+export function usePaymentsSummary(params: Omit<PaymentsParams, "page" | "page_size">) {
+  return useQuery({
+    queryKey: ["payments", "summary", params],
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const { data } = await api.get<PaymentsSummary>("/payments/summary/", { params });
+      return data;
+    },
+  });
+}
+
+/** Descarga un CSV autenticado (el header Bearer viaja por axios, no sirve un <a href>). */
+export async function downloadCsv(url: string, params: Record<string, string | undefined>) {
+  const { data, headers } = await api.get<Blob>(url, { params, responseType: "blob" });
+  const disposition: string = headers["content-disposition"] ?? "";
+  const match = disposition.match(/filename="?([^";]+)"?/);
+  const filename = match?.[1] ?? "export.csv";
+  const href = URL.createObjectURL(data);
+  const a = document.createElement("a");
+  a.href = href;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(href);
+}
+
 export interface PaymentPayload {
   client_id: string;
   plan_id: string;

@@ -382,3 +382,31 @@ def test_import_rejects_oversized_file(auth, admin_a):
     resp = auth(admin_a).post(IMPORT_URL, {"file": big}, format="multipart")
     assert resp.status_code == 400
     assert "grande" in resp.data["error"].lower()
+
+
+# ── export CSV ────────────────────────────────────────────────────────────────
+
+def test_export_clients_csv(auth, admin_a, gym_a, make_client):
+    make_client(gym_a, first_name="María", last_name="García")
+    resp = auth(admin_a).get("/api/v1/clients/export/")
+    assert resp.status_code == 200
+    assert resp["Content-Type"].startswith("text/csv")
+    body = resp.content.decode("utf-8-sig")
+    assert "María" in body
+    lines = [l for l in body.splitlines() if l.strip()]
+    assert lines[0].startswith("Código;Nombres;Apellidos")
+    assert len(lines) == 2
+
+
+def test_trainer_cannot_export_clients(auth, trainer_a):
+    resp = auth(trainer_a).get("/api/v1/clients/export/")
+    assert resp.status_code == 403
+
+
+def test_export_clients_is_gym_scoped(auth, admin_a, gym_a, gym_b, make_client):
+    make_client(gym_a, first_name="Ana", last_name="DelGymA")
+    make_client(gym_b, first_name="Beto", last_name="DelGymB")
+    resp = auth(admin_a).get("/api/v1/clients/export/")
+    body = resp.content.decode("utf-8-sig")
+    assert "DelGymA" in body
+    assert "DelGymB" not in body

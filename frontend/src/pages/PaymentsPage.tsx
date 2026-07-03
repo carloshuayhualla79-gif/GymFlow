@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Receipt, ChevronLeft, ChevronRight, SlidersHorizontal, X } from "lucide-react";
-import { usePayments } from "@/api/payments";
+import { Receipt, ChevronLeft, ChevronRight, SlidersHorizontal, X, Download } from "lucide-react";
+import { usePayments, usePaymentsSummary, downloadCsv } from "@/api/payments";
 import { PAYMENT_METHODS } from "@/api/payments";
+import { toast } from "@/store/toastStore";
 import PageHeader from "@/components/ui/PageHeader";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
@@ -62,6 +63,25 @@ export default function PaymentsPage() {
 
   const { data, isLoading, isError, isFetching } = usePayments(params);
 
+  const filterParams = {
+    ...(method && { method }),
+    ...(dateFrom && { date_from: dateFrom }),
+    ...(dateTo && { date_to: dateTo }),
+  };
+  const { data: summary } = usePaymentsSummary(filterParams);
+  const [exporting, setExporting] = useState(false);
+
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      await downloadCsv("/payments/export/", filterParams);
+    } catch {
+      toast.error("No se pudo generar el archivo. Intenta de nuevo.");
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const totalPages = data ? Math.ceil(data.count / PAGE_SIZE) : 1;
   const hasFilters = !!(method || dateFrom || dateTo);
 
@@ -88,6 +108,16 @@ export default function PaymentsPage() {
         title="Historial de pagos"
         subtitle={data ? `${data.count} ${data.count === 1 ? "registro" : "registros"}` : undefined}
         actions={
+          <>
+          <button
+            onClick={handleExport}
+            disabled={exporting || !data || data.count === 0}
+            className="flex items-center gap-1.5 text-sm font-medium px-3.5 py-2 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-50 cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60"
+            title="Descargar el período filtrado en Excel (CSV)"
+          >
+            <Download size={15} />
+            {exporting ? "Generando…" : "Exportar"}
+          </button>
           <button
             onClick={() => setShowFilters((v) => !v)}
             className={`flex items-center gap-1.5 text-sm font-medium px-3.5 py-2 rounded-xl border cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 ${
@@ -104,6 +134,7 @@ export default function PaymentsPage() {
               </span>
             )}
           </button>
+          </>
         }
       />
 
@@ -149,6 +180,36 @@ export default function PaymentsPage() {
                 Limpiar
               </Button>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Resumen del período: el dueño ve cuánto sumó lo filtrado sin ir a Caja */}
+      {summary && summary.count > 0 && (
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 bg-white border border-slate-200 rounded-2xl px-5 py-4 mb-4">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+              {hasFilters ? "Total del período filtrado" : "Total histórico"}
+            </p>
+            <p className="font-display text-2xl font-semibold text-slate-900 tabular-nums leading-tight">
+              S/ {Number(summary.total).toFixed(2)}
+              <span className="ml-2 text-sm font-sans font-normal text-slate-400">
+                · {summary.count} {summary.count === 1 ? "pago" : "pagos"}
+              </span>
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 ml-auto">
+            {summary.by_method.map((m) => (
+              <span
+                key={m.method}
+                className={`inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full ${
+                  METHOD_COLORS[m.method] ?? "bg-slate-100 text-slate-600"
+                }`}
+              >
+                {m.label}
+                <span className="tabular-nums font-semibold">S/ {Number(m.total).toFixed(0)}</span>
+              </span>
+            ))}
           </div>
         </div>
       )}

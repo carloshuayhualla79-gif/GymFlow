@@ -1,7 +1,9 @@
 import { useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Search, UserPlus, ChevronLeft, ChevronRight, Users, Upload, CheckCircle, AlertCircle, Trash2 } from "lucide-react";
+import { Search, UserPlus, ChevronLeft, ChevronRight, Users, Upload, CheckCircle, AlertCircle, Trash2, Download } from "lucide-react";
 import { useClients } from "@/api/clients";
+import { downloadCsv } from "@/api/payments";
+import { toast } from "@/store/toastStore";
 import { useDebounce } from "@/hooks/useDebounce";
 import MembershipBadge from "@/components/clients/MembershipBadge";
 import type { ClientStatus } from "@/types/client";
@@ -351,6 +353,9 @@ export default function ClientsPage() {
   const navigate = useNavigate();
   // Eliminar clientes (individual o masivo) queda reservado al superadmin.
   const isSuperadmin = useAuthStore((s) => s.user?.role === "superadmin");
+  // Exportar la base de socios es acción de admin (el backend también lo exige).
+  const isAdmin = useAuthStore((s) => s.user?.role === "admin" || s.user?.role === "superadmin");
+  const [exporting, setExporting] = useState(false);
   const [searchParams] = useSearchParams();
   const initialStatus = searchParams.get("status");
   const [searchInput, setSearchInput] = useState("");
@@ -411,6 +416,29 @@ export default function ClientsPage() {
             {isSuperadmin && total > 0 && (
               <Button variant="danger" onClick={() => setShowDeleteAll(true)} icon={<Trash2 size={16} />}>
                 Eliminar todos
+              </Button>
+            )}
+            {isAdmin && total > 0 && (
+              <Button
+                variant="secondary"
+                onClick={async () => {
+                  setExporting(true);
+                  try {
+                    await downloadCsv("/clients/export/", {
+                      search: search || undefined,
+                      status: status || undefined,
+                    });
+                  } catch {
+                    toast.error("No se pudo generar el archivo. Intenta de nuevo.");
+                  } finally {
+                    setExporting(false);
+                  }
+                }}
+                loading={exporting}
+                icon={<Download size={16} />}
+                title="Descargar la lista (con los filtros aplicados) en Excel (CSV)"
+              >
+                Exportar
               </Button>
             )}
             <Button variant="secondary" onClick={() => setShowImport(true)} icon={<Upload size={16} />}>

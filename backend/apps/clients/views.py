@@ -1,3 +1,4 @@
+import csv
 import io
 import unicodedata
 import uuid
@@ -7,7 +8,9 @@ from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.db import connection, transaction
 from django.db.models import Q, Prefetch
+from django.http import HttpResponse
 from rest_framework import viewsets, status
+from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
@@ -89,6 +92,49 @@ class ClientViewSet(GymScopedMixin, viewsets.ModelViewSet):
         with transaction.atomic():
             code = generate_client_code(gym)
             serializer.save(gym=gym, client_code=code)
+
+    @action(detail=False, methods=["get"],
+            permission_classes=[IsAuthenticated, IsGymAdmin, HasActiveSubscription])
+    def export(self, request):
+        """Exporta los clientes (con los filtros activos) a CSV para Excel.
+
+        Solo admin: es la base de datos completa de socios del gimnasio, un
+        trainer no debería poder llevársela. Mismo formato que el export de
+        pagos (UTF-8 con BOM + ';').
+        """
+        qs = self.get_queryset()
+        today = timezone.localdate()
+
+        response = HttpResponse(content_type="text/csv; charset=utf-8")
+        filename = f"clientes_{today.isoformat()}.csv"
+        response["Content-Disposition"] = f'attachment; filename="{filename}"'
+        response.write("﻿")  # BOM: Excel detecta UTF-8
+
+        writer = csv.writer(response, delimiter=";")
+        writer.writerow([
+            "Código", "Nombres", "Apellidos", "Tipo doc.", "Nº documento",
+            "Teléfono", "Email", "Nacimiento", "Estado", "Plan actual",
+            "Vence", "Registrado",
+        ])
+        for c in qs:
+            memberships = list(c.memberships.all())
+            latest = max(memberships, key=lambda m: m.end_date) if memberships else None
+            vigente = latest and latest.end_date >= today and latest.status == Membership.Status.ACTIVE
+            writer.writerow([
+                c.client_code,
+                c.first_name,
+                c.last_name,
+                c.document_type.upper(),
+                c.document_number,
+                c.phone,
+                c.email,
+                c.birth_date.strftime("%d/%m/%Y") if c.birth_date else "",
+                "Activo" if c.status == Client.Status.ACTIVE else "Inactivo",
+                latest.plan.name if vigente and latest.plan else "",
+                latest.end_date.strftime("%d/%m/%Y") if latest else "",
+                timezone.localtime(c.created_at).strftime("%d/%m/%Y"),
+            ])
+        return response
 
     def destroy(self, request, *args, **kwargs):
         client = self.get_object()

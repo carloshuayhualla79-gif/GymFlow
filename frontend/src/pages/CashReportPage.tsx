@@ -79,6 +79,7 @@ export default function CashReportPage() {
           onClick={() => setDate((d) => shiftDay(d, -1))}
           className="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors"
           title="Día anterior"
+          aria-label="Día anterior"
         >
           <ChevronLeft size={18} />
         </button>
@@ -102,6 +103,7 @@ export default function CashReportPage() {
           disabled={isToday}
           className="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
           title="Día siguiente"
+          aria-label="Día siguiente"
         >
           <ChevronRight size={18} />
         </button>

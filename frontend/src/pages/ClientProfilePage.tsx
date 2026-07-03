@@ -190,11 +190,15 @@ export default function ClientProfilePage() {
               <div className="flex items-center gap-3 bg-amber-50 border border-amber-200 rounded-xl p-3">
                 <AlertTriangle size={18} className="text-amber-500 shrink-0" />
                 <div className="flex-1">
+                  {/* "Vencida" solo si alguna vez tuvo una; si no, es un
+                      cliente nuevo sin membresía, no un moroso. */}
                   <p className="text-sm font-medium text-amber-800">
-                    Membresía vencida
+                    {m ? "Membresía vencida" : "Sin membresía"}
                   </p>
                   <p className="text-xs text-amber-700">
-                    Este cliente no tiene una membresía vigente.
+                    {m
+                      ? "La membresía de este cliente ya venció."
+                      : "Este cliente aún no tiene una membresía registrada."}
                   </p>
                 </div>
                 {isAdmin && (

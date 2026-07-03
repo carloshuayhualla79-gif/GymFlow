@@ -432,6 +432,7 @@ export default function AttendancePage() {
                     disabled={historyPage === 1}
                     onClick={() => setHistoryPage((p) => p - 1)}
                     className="p-1 rounded border border-slate-300 disabled:opacity-40 hover:bg-white transition-colors"
+                    aria-label="Página anterior"
                   >
                     <ChevronLeft size={14} />
                   </button>
@@ -439,6 +440,7 @@ export default function AttendancePage() {
                     disabled={historyPage >= totalPages}
                     onClick={() => setHistoryPage((p) => p + 1)}
                     className="p-1 rounded border border-slate-300 disabled:opacity-40 hover:bg-white transition-colors"
+                    aria-label="Página siguiente"
                   >
                     <ChevronRight size={14} />
                   </button>

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useId, useRef } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -23,14 +23,50 @@ const MAX_WIDTH: Record<MaxWidth, string> = {
   lg: "max-w-lg",
 };
 
+const FOCUSABLE =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export default function Modal({ open, title, onClose, children, icon, maxWidth = "md", footer }: ModalProps) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+
   useEffect(() => {
     if (!open) return;
+
+    // Al cerrar, el foco vuelve al elemento que abrió el modal (WCAG 2.4.3).
+    const opener = document.activeElement as HTMLElement | null;
+    panelRef.current?.focus();
+
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        onClose();
+        return;
+      }
+      // Focus trap: Tab circula solo dentro del diálogo, nunca hacia la
+      // página de fondo (que sigue en el DOM detrás del overlay).
+      if (e.key === "Tab" && panelRef.current) {
+        const focusables = panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE);
+        if (focusables.length === 0) {
+          e.preventDefault();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement;
+        if (e.shiftKey && (active === first || active === panelRef.current)) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && active === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      opener?.focus?.();
+    };
   }, [open, onClose]);
 
   if (!open) return null;
@@ -39,14 +75,22 @@ export default function Modal({ open, title, onClose, children, icon, maxWidth =
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} aria-hidden />
       <div
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
-        className={cn("relative w-full bg-white rounded-2xl shadow-warm-lg rise-in", MAX_WIDTH[maxWidth])}
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        className={cn(
+          "relative w-full bg-white rounded-2xl shadow-warm-lg rise-in focus:outline-none",
+          MAX_WIDTH[maxWidth]
+        )}
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
           <div className="flex items-center gap-2 min-w-0">
             {icon}
-            <h3 className="font-display font-semibold text-slate-800 truncate">{title}</h3>
+            <h3 id={titleId} className="font-display font-semibold text-slate-800 truncate">
+              {title}
+            </h3>
           </div>
           <button
             onClick={onClose}

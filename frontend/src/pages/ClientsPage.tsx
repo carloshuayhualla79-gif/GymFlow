@@ -473,12 +473,13 @@ export default function ClientsPage() {
       <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
         <table className="w-full text-sm">
           <thead>
+            {/* En móvil solo Nombre + Membresía: 6 columnas comprimidas eran ilegibles */}
             <tr className="bg-slate-50 text-slate-500 text-left">
               <th className="px-4 py-3 font-medium">Nombre</th>
-              <th className="px-4 py-3 font-medium">Código</th>
-              <th className="px-4 py-3 font-medium">Teléfono</th>
+              <th className="px-4 py-3 font-medium hidden sm:table-cell">Código</th>
+              <th className="px-4 py-3 font-medium hidden md:table-cell">Teléfono</th>
               <th className="px-4 py-3 font-medium">Membresía</th>
-              <th className="px-4 py-3 font-medium">Registro</th>
+              <th className="px-4 py-3 font-medium hidden lg:table-cell">Registro</th>
               <th className="px-4 py-3 font-medium w-10"></th>
             </tr>
           </thead>
@@ -514,13 +515,16 @@ export default function ClientsPage() {
                     }}
                     className="hover:bg-slate-50 cursor-pointer transition-colors group focus:outline-none focus-visible:bg-blue-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500/60"
                   >
-                    <td className="px-4 py-3 font-medium text-slate-800">{c.full_name}</td>
-                    <td className="px-4 py-3 text-slate-500 font-mono text-xs">{c.client_code}</td>
-                    <td className="px-4 py-3 text-slate-600">{c.phone || "—"}</td>
+                    <td className="px-4 py-3">
+                      <p className="font-medium text-slate-800">{c.full_name}</p>
+                      <p className="text-xs text-slate-400 font-mono sm:hidden">{c.client_code}</p>
+                    </td>
+                    <td className="px-4 py-3 text-slate-500 font-mono text-xs hidden sm:table-cell">{c.client_code}</td>
+                    <td className="px-4 py-3 text-slate-600 hidden md:table-cell">{c.phone || "—"}</td>
                     <td className="px-4 py-3">
                       <MembershipBadge membership={c.active_membership} />
                     </td>
-                    <td className="px-4 py-3 text-slate-500 tabular-nums">{formatDate(c.created_at)}</td>
+                    <td className="px-4 py-3 text-slate-500 tabular-nums hidden lg:table-cell">{formatDate(c.created_at)}</td>
                     <td className="px-4 py-3">
                       {isSuperadmin && (
                         <button

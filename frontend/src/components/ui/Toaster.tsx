@@ -26,7 +26,13 @@ export default function Toaster() {
   if (toasts.length === 0) return null;
 
   return (
-    <div className="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 w-80">
+    // aria-live: los lectores de pantalla anuncian el resultado de la acción
+    // (pago registrado, error…) aunque el toast aparezca lejos del foco.
+    <div
+      role="status"
+      aria-live="polite"
+      className="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 w-80"
+    >
       {toasts.map((t) => (
         <div
           key={t.id}

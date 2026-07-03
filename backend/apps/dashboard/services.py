@@ -240,7 +240,16 @@ class DashboardService:
 
     @staticmethod
     def get_platform_stats():
-        """Totales de TODA la plataforma (para el superadmin, sin gym propio)."""
+        """Totales de TODA la plataforma (para el superadmin, sin gym propio).
+
+        Cacheado 60 s como el resto del dashboard: agrega sobre todas las
+        tablas sin filtro de gym, la query más pesada de esta vista.
+        """
+        cache_key = "dashboard_platform_stats"
+        cached = cache.get(cache_key)
+        if cached is not None:
+            return cached
+
         today = timezone.localdate()
         first_day_this_month = today.replace(day=1)
 
@@ -260,13 +269,15 @@ class DashboardService:
 
         checkins_today = Attendance.objects.filter(check_in_time__date=today).count()
 
-        return {
+        result = {
             "total_gyms": total_gyms,
             "active_gyms": active_gyms,
             "total_clients": total_clients,
             "revenue_this_month": str(revenue_this_month),
             "checkins_today": checkins_today,
         }
+        cache.set(cache_key, result, timeout=60)
+        return result
 
     @staticmethod
     def get_cash_report(gym_id, day):

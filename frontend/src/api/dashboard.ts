@@ -7,6 +7,18 @@ export interface MonthlyRevenue {
   amount: string;
 }
 
+export interface AttendanceDay {
+  date: string;
+  label: string;
+  count: number;
+}
+
+export interface RevenueByPlan {
+  plan: string;
+  total: string;
+  count: number;
+}
+
 export interface DashboardStats {
   active_clients: number;
   revenue_this_month: string;
@@ -14,7 +26,10 @@ export interface DashboardStats {
   checkins_today: number;
   expiring_soon_count: number;
   payments_today: string;
+  new_clients_this_month: number;
   monthly_revenue: MonthlyRevenue[];
+  attendance_week: AttendanceDay[];
+  revenue_by_plan: RevenueByPlan[];
 }
 
 export function useDashboardStats() {

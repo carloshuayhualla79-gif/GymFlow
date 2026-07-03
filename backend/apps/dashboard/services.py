@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from django.core.cache import cache
 from django.db.models import Sum, Count
+from django.db.models.functions import TruncDate, TruncMonth
 from django.utils import timezone
 
 from apps.clients.models import Client
@@ -15,6 +16,20 @@ MONTH_NAMES_ES = [
     "", "Ene", "Feb", "Mar", "Abr", "May", "Jun",
     "Jul", "Ago", "Sep", "Oct", "Nov", "Dic",
 ]
+
+DAY_NAMES_ES = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]
+
+
+def _empty_attendance_week(today):
+    week_start = today - timedelta(days=6)
+    return [
+        {
+            "date": (week_start + timedelta(days=i)).isoformat(),
+            "label": DAY_NAMES_ES[(week_start + timedelta(days=i)).weekday()],
+            "count": 0,
+        }
+        for i in range(7)
+    ]
 
 
 class DashboardService:
@@ -48,7 +63,10 @@ class DashboardService:
             "checkins_today": 0,
             "expiring_soon_count": 0,
             "payments_today": "0.00",
+            "new_clients_this_month": 0,
             "monthly_revenue": monthly_revenue,
+            "attendance_week": _empty_attendance_week(today),
+            "revenue_by_plan": [],
         }
 
     @staticmethod
@@ -110,7 +128,36 @@ class DashboardService:
             ).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
         )
 
-        # Last 6 months revenue breakdown for the chart
+        # Crecimiento: socios registrados en el mes en curso.
+        new_clients_this_month = Client.objects.filter(
+            gym_id=gym_id,
+            deleted_at__isnull=True,
+            created_at__date__gte=first_day_this_month,
+        ).count()
+
+        # Serie de 6 meses en UNA query (antes: 1 query por mes).
+        series_year = today.year
+        series_month = today.month - 5
+        while series_month <= 0:
+            series_month += 12
+            series_year -= 1
+        series_start = date(series_year, series_month, 1)
+
+        month_rows = (
+            Payment.objects.filter(
+                gym_id=gym_id,
+                status=Payment.Status.COMPLETED,
+                created_at__date__gte=series_start,
+            )
+            .annotate(m=TruncMonth("created_at"))
+            .values("m")
+            .annotate(total=Sum("amount"))
+        )
+        totals_by_month = {}
+        for row in month_rows:
+            local_m = timezone.localtime(row["m"])
+            totals_by_month[(local_m.year, local_m.month)] = row["total"]
+
         monthly_revenue = []
         for i in range(5, -1, -1):
             year = today.year
@@ -118,24 +165,53 @@ class DashboardService:
             while month <= 0:
                 month += 12
                 year -= 1
-            m_start = date(year, month, 1)
-            if month == 12:
-                m_end = date(year + 1, 1, 1) - timedelta(days=1)
-            else:
-                m_end = date(year, month + 1, 1) - timedelta(days=1)
-            total = (
-                Payment.objects.filter(
-                    gym_id=gym_id,
-                    status=Payment.Status.COMPLETED,
-                    created_at__date__gte=m_start,
-                    created_at__date__lte=m_end,
-                ).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
-            )
+            total = totals_by_month.get((year, month)) or Decimal("0.00")
             monthly_revenue.append({
                 "month": f"{year}-{month:02d}",
                 "label": MONTH_NAMES_ES[month],
                 "amount": str(total),
             })
+
+        # Asistencia de los últimos 7 días (hoy incluido): muestra qué días
+        # se usa el gimnasio y cuáles flojean.
+        week_start = today - timedelta(days=6)
+        day_rows = (
+            Attendance.objects.filter(
+                gym_id=gym_id, check_in_time__date__gte=week_start
+            )
+            .annotate(day=TruncDate("check_in_time"))
+            .values("day")
+            .annotate(count=Count("id"))
+        )
+        counts_by_day = {row["day"]: row["count"] for row in day_rows}
+        attendance_week = []
+        for i in range(7):
+            d = week_start + timedelta(days=i)
+            attendance_week.append({
+                "date": d.isoformat(),
+                "label": DAY_NAMES_ES[d.weekday()],
+                "count": counts_by_day.get(d, 0),
+            })
+
+        # Qué producto sostiene el negocio: top de planes por ingresos del mes.
+        plan_rows = (
+            Payment.objects.filter(
+                gym_id=gym_id,
+                status=Payment.Status.COMPLETED,
+                created_at__date__gte=first_day_this_month,
+            )
+            .values("membership__plan__name")
+            .annotate(total=Sum("amount"), count=Count("id"))
+            .order_by("-total")[:5]
+        )
+        revenue_by_plan = [
+            {
+                "plan": row["membership__plan__name"] or "Sin plan",
+                "total": str(row["total"] or Decimal("0.00")),
+                "count": row["count"],
+            }
+            for row in plan_rows
+        ]
 
         result = {
             "active_clients": active_clients,
@@ -144,7 +220,10 @@ class DashboardService:
             "checkins_today": checkins_today,
             "expiring_soon_count": expiring_soon_count,
             "payments_today": str(payments_today),
+            "new_clients_this_month": new_clients_this_month,
             "monthly_revenue": monthly_revenue,
+            "attendance_week": attendance_week,
+            "revenue_by_plan": revenue_by_plan,
         }
 
         cache.set(cache_key, result, timeout=60)

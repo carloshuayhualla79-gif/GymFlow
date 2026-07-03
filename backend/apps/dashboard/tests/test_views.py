@@ -44,3 +44,22 @@ def test_stats_count_reflects_own_gym(auth, admin_a, gym_a, gym_b, make_client):
     resp = auth(admin_a).get(STATS_URL)
     assert resp.status_code == 200
     assert resp.data["active_clients"] == 2
+
+
+def test_stats_include_growth_attendance_and_plan_breakdown(auth, admin_a, gym_a, make_client, make_plan):
+    from apps.payments.services import PaymentService
+    c = make_client(gym_a)
+    p = make_plan(gym_a, price="100.00")
+    PaymentService.create_with_membership(
+        gym_id=gym_a.id, client_id=c.id, plan_id=p.id, amount="100", method="cash"
+    )
+
+    resp = auth(admin_a).get("/api/v1/dashboard/stats/")
+    assert resp.status_code == 200
+    data = resp.data
+    assert data["new_clients_this_month"] >= 1
+    assert len(data["attendance_week"]) == 7
+    assert all({"date", "label", "count"} <= set(d.keys()) for d in data["attendance_week"])
+    assert len(data["revenue_by_plan"]) == 1
+    assert data["revenue_by_plan"][0]["plan"] == p.name
+    assert float(data["revenue_by_plan"][0]["total"]) == 100.0

@@ -7,6 +7,18 @@ class MonthlyRevenueSerializer(serializers.Serializer):
     amount = serializers.CharField()
 
 
+class AttendanceDaySerializer(serializers.Serializer):
+    date = serializers.CharField()
+    label = serializers.CharField()
+    count = serializers.IntegerField()
+
+
+class RevenueByPlanSerializer(serializers.Serializer):
+    plan = serializers.CharField()
+    total = serializers.CharField()
+    count = serializers.IntegerField()
+
+
 class DashboardStatsSerializer(serializers.Serializer):
     active_clients = serializers.IntegerField()
     revenue_this_month = serializers.CharField()
@@ -14,7 +26,10 @@ class DashboardStatsSerializer(serializers.Serializer):
     checkins_today = serializers.IntegerField()
     expiring_soon_count = serializers.IntegerField()
     payments_today = serializers.CharField()
+    new_clients_this_month = serializers.IntegerField()
     monthly_revenue = MonthlyRevenueSerializer(many=True)
+    attendance_week = AttendanceDaySerializer(many=True)
+    revenue_by_plan = RevenueByPlanSerializer(many=True)
 
 
 class DashboardAlertSerializer(serializers.Serializer):

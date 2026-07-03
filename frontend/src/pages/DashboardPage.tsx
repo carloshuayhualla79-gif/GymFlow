@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
-import { Users, TrendingUp, CheckSquare, AlertTriangle, TrendingDown, Minus, Building2, ArrowRight } from "lucide-react";
-import { useDashboardStats, usePlatformStats } from "@/api/dashboard";
+import { Users, TrendingUp, CheckSquare, AlertTriangle, TrendingDown, Minus, Building2, ArrowRight, CalendarDays, Dumbbell } from "lucide-react";
+import { useDashboardStats, usePlatformStats, type AttendanceDay, type RevenueByPlan } from "@/api/dashboard";
 import ExpiringWidget from "@/components/memberships/ExpiringWidget";
 import AlertsPanel from "@/components/dashboard/AlertsPanel";
 import { useAuthStore } from "@/store/authStore";
@@ -232,6 +232,117 @@ function RevenueChart({ data, loading }: RevenueChartProps) {
   );
 }
 
+// ── Asistencia últimos 7 días (barras) ────────────────────────
+
+function AttendanceWeekChart({ data, loading }: { data: AttendanceDay[]; loading: boolean }) {
+  const max = Math.max(...data.map((d) => d.count), 1);
+  const total = data.reduce((sum, d) => sum + d.count, 0);
+
+  return (
+    <div className="bg-white border border-slate-200 rounded-2xl p-5">
+      <div className="flex items-start justify-between mb-4">
+        <div>
+          <h3 className="font-display text-base font-semibold text-slate-800">Asistencia</h3>
+          <p className="text-xs text-slate-400 mt-0.5">Últimos 7 días</p>
+        </div>
+        {!loading && (
+          <div className="text-right">
+            <p className="text-[11px] uppercase tracking-wider text-slate-400">Semana</p>
+            <p className="font-display text-xl font-semibold text-slate-800 tabular-nums leading-tight">
+              {total}
+            </p>
+          </div>
+        )}
+      </div>
+
+      {loading ? (
+        <div className="h-28 bg-slate-100 rounded-xl animate-pulse" />
+      ) : total === 0 ? (
+        <div className="h-28 flex flex-col items-center justify-center text-center">
+          <CalendarDays size={22} className="text-slate-300 mb-1.5" />
+          <p className="text-sm text-slate-400">Sin check-ins esta semana.</p>
+        </div>
+      ) : (
+        <div className="flex items-end gap-2 h-28" role="img" aria-label={`Asistencia de los últimos 7 días: ${total} check-ins en total`}>
+          {data.map((d, i) => {
+            const isToday = i === data.length - 1;
+            const heightPct = Math.max((d.count / max) * 100, d.count > 0 ? 8 : 3);
+            return (
+              <div key={d.date} className="flex-1 flex flex-col items-center gap-1 min-w-0" title={`${d.label}: ${d.count} ${d.count === 1 ? "entrada" : "entradas"}`}>
+                <span className={`text-xs tabular-nums ${isToday ? "font-semibold text-blue-700" : "text-slate-400"}`}>
+                  {d.count}
+                </span>
+                <div className="w-full flex-1 flex items-end">
+                  <div
+                    className={`w-full rounded-t-md transition-all ${isToday ? "bg-blue-600" : "bg-slate-200"}`}
+                    style={{ height: `${heightPct}%` }}
+                  />
+                </div>
+                <span className={`text-[11px] ${isToday ? "font-semibold text-slate-700" : "text-slate-400"}`}>
+                  {d.label}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Ingresos por plan (este mes) ──────────────────────────────
+
+function RevenueByPlanCard({ data, loading }: { data: RevenueByPlan[]; loading: boolean }) {
+  const max = Math.max(...data.map((r) => parseFloat(r.total)), 1);
+
+  return (
+    <div className="bg-white border border-slate-200 rounded-2xl p-5">
+      <div className="mb-4">
+        <h3 className="font-display text-base font-semibold text-slate-800">Ingresos por plan</h3>
+        <p className="text-xs text-slate-400 mt-0.5">Este mes · qué producto sostiene el negocio</p>
+      </div>
+
+      {loading ? (
+        <div className="space-y-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="h-9 bg-slate-100 rounded-lg animate-pulse" />
+          ))}
+        </div>
+      ) : data.length === 0 ? (
+        <div className="py-6 flex flex-col items-center text-center">
+          <Dumbbell size={22} className="text-slate-300 mb-1.5" />
+          <p className="text-sm text-slate-400">Aún no hay cobros este mes.</p>
+        </div>
+      ) : (
+        <ul className="space-y-3.5">
+          {data.map((r) => {
+            const amount = parseFloat(r.total);
+            const pct = (amount / max) * 100;
+            return (
+              <li key={r.plan}>
+                <div className="flex items-baseline justify-between gap-2 mb-1">
+                  <span className="text-sm font-medium text-slate-700 truncate">{r.plan}</span>
+                  <span className="text-sm font-semibold text-slate-800 tabular-nums shrink-0">
+                    S/ {amount.toFixed(0)}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div className="h-full bg-blue-500 rounded-full" style={{ width: `${pct}%` }} />
+                  </div>
+                  <span className="text-[11px] text-slate-400 tabular-nums shrink-0">
+                    {r.count} {r.count === 1 ? "pago" : "pagos"}
+                  </span>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 // ── Main page ─────────────────────────────────────────────────
 
 function pctChange(current: string, previous: string): { pct: string; trend: "up" | "down" | "neutral" } {
@@ -295,6 +406,11 @@ function GymDashboard() {
           index={0}
           label="Clientes activos"
           value={data?.active_clients ?? 0}
+          sub={
+            data && data.new_clients_this_month > 0
+              ? `+${data.new_clients_this_month} ${data.new_clients_this_month === 1 ? "nuevo" : "nuevos"} este mes`
+              : undefined
+          }
           icon={<Users size={17} className="text-blue-600" />}
           loading={isLoading}
           to="/clients?status=active"
@@ -328,17 +444,25 @@ function GymDashboard() {
         />
       </div>
 
-      {/* Gráfica + Alertas + Widget */}
+      {/* Gráficas + Alertas + Widgets */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div className="lg:col-span-2 space-y-5">
           <RevenueChart
             data={data?.monthly_revenue ?? []}
             loading={isLoading}
           />
+          <AttendanceWeekChart
+            data={data?.attendance_week ?? []}
+            loading={isLoading}
+          />
           <AlertsPanel />
         </div>
-        <div className="lg:col-span-1">
+        <div className="lg:col-span-1 space-y-5">
           <ExpiringWidget />
+          <RevenueByPlanCard
+            data={data?.revenue_by_plan ?? []}
+            loading={isLoading}
+          />
         </div>
       </div>
     </div>

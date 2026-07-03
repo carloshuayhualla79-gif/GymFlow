@@ -7,6 +7,7 @@ import {
   Dumbbell,
   Building2,
   Wallet,
+  UserCog,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -63,6 +64,13 @@ const NAV_ITEMS: NavItem[] = [
     label: "Check-in",
     icon: <CheckSquare size={18} />,
     roles: ["superadmin", "admin", "trainer"],
+    gymScoped: true,
+  },
+  {
+    to: "/staff",
+    label: "Equipo",
+    icon: <UserCog size={18} />,
+    roles: ["superadmin", "admin"],
     gymScoped: true,
   },
   {

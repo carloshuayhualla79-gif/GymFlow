@@ -19,6 +19,7 @@ const ExpiringMembershipsPage = lazy(() => import("@/pages/ExpiringMembershipsPa
 const PaymentsPage = lazy(() => import("@/pages/PaymentsPage"));
 const CashReportPage = lazy(() => import("@/pages/CashReportPage"));
 const AttendancePage = lazy(() => import("@/pages/AttendancePage"));
+const StaffPage = lazy(() => import("@/pages/StaffPage"));
 const GymsPage = lazy(() => import("@/pages/GymsPage"));
 
 function PageFallback() {
@@ -59,6 +60,7 @@ export default function App() {
             <Route element={<AppLayout />}>
               <Route path="/payments" element={<PaymentsPage />} />
               <Route path="/cash" element={<CashReportPage />} />
+              <Route path="/staff" element={<StaffPage />} />
             </Route>
           </Route>
 

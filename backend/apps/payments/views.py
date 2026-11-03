@@ -10,6 +10,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 
+from core.csv_export import safe_row
 from core.mixins import GymScopedMixin, resolve_gym_id
 from core.permissions import IsGymAdmin, IsTrainer, HasActiveSubscription
 from .models import Payment
@@ -107,7 +108,7 @@ class PaymentViewSet(
         ])
         for p in qs.iterator():
             local_dt = timezone.localtime(p.created_at)
-            writer.writerow([
+            writer.writerow(safe_row([
                 local_dt.strftime("%d/%m/%Y"),
                 local_dt.strftime("%H:%M"),
                 f"{p.client.first_name} {p.client.last_name}",
@@ -118,7 +119,7 @@ class PaymentViewSet(
                 p.reference,
                 p.membership.end_date.strftime("%d/%m/%Y") if p.membership else "",
                 p.notes,
-            ])
+            ]))
         return response
 
     def create(self, request, *args, **kwargs):

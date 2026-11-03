@@ -1,8 +1,8 @@
 # ── Core ─────────────────────────────────────────────────────────────────────
 # Django 5.0.x ya no recibe parches de seguridad (EOL); 5.2 es la rama LTS
 # vigente. djangorestframework-simplejwt 5.3.1 tenía CVE-2024-22513.
-Django==5.2.8
-djangorestframework==3.15.2
+Django==5.2.19
+djangorestframework==3.18.3
 djangorestframework-simplejwt==5.5.1
 django-cors-headers==4.4.0
 django-filter==24.3
@@ -30,7 +30,7 @@ sentry-sdk[django]==2.14.0
 
 # ── Images ────────────────────────────────────────────────────────────────────
 # 10.4.0 tenía varios CVEs de parseo de imágenes (DoS/heap overflow).
-Pillow==12.2.0
+Pillow==13.0.0
 
 # ── Excel (import_clients management command) ─────────────────────────────────
 openpyxl==3.1.5

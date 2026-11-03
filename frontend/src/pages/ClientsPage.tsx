@@ -5,6 +5,7 @@ import { useClients } from "@/api/clients";
 import { downloadCsv } from "@/api/payments";
 import { toast } from "@/store/toastStore";
 import { useDebounce } from "@/hooks/useDebounce";
+import { parseApiError } from "@/lib/apiErrors";
 import MembershipBadge from "@/components/clients/MembershipBadge";
 import type { ClientStatus } from "@/types/client";
 import api from "@/api/axios";
@@ -27,8 +28,7 @@ function formatDate(iso: string): string {
 }
 
 function extractError(err: unknown, fallback: string): string {
-  const e = err as { response?: { data?: { error?: string; detail?: string } } };
-  return e?.response?.data?.error ?? e?.response?.data?.detail ?? fallback;
+  return parseApiError(err).general || fallback;
 }
 
 // ── Modal: Importar Excel ────────────────────────────────────────────────────

@@ -1,4 +1,7 @@
 """Tests de la API de pagos: creación (admin), filtros, permisos."""
+import csv
+import io
+
 import pytest
 
 from apps.payments.models import Payment
@@ -129,3 +132,19 @@ def test_export_returns_csv_with_rows(auth, admin_a, gym_a, make_client, make_pl
     lines = [l for l in body.splitlines() if l.strip()]
     assert lines[0].startswith("Fecha;Hora;Cliente")
     assert len(lines) == 2  # cabecera + 1 pago
+
+
+def test_export_neutralizes_formulas(auth, admin_a, gym_a, make_client, make_plan):
+    """Referencia, notas y nombre son texto libre: no deben ejecutarse en Excel."""
+    from apps.payments.services import PaymentService
+    c = make_client(gym_a, first_name="=1+1", last_name="Pérez"); p = make_plan(gym_a)
+    PaymentService.create_with_membership(gym_id=gym_a.id, client_id=c.id, plan_id=p.id, amount="80", method="cash")
+    Payment.objects.filter(client=c).update(reference="@SUM(A1)", notes="+1+1")
+
+    resp = auth(admin_a).get(PAYMENTS_URL + "export/")
+    rows = list(csv.reader(io.StringIO(resp.content.decode("utf-8-sig")), delimiter=";"))
+    header, row = rows[0], rows[1]
+    assert row[header.index("Cliente")] == "'=1+1 Pérez"
+    assert row[header.index("Referencia")] == "'@SUM(A1)"
+    assert row[header.index("Notas")] == "'+1+1"
+    assert float(row[header.index("Monto")]) == 80.0

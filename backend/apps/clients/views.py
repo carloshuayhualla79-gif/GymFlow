@@ -16,6 +16,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 from rest_framework.parsers import MultiPartParser
 
+from core.csv_export import safe_row
 from core.mixins import GymScopedMixin, resolve_gym_id
 from core.permissions import IsGymAdmin, IsTrainer, IsSuperAdmin, HasActiveSubscription
 from apps.attendance.models import Attendance
@@ -120,7 +121,7 @@ class ClientViewSet(GymScopedMixin, viewsets.ModelViewSet):
             memberships = list(c.memberships.all())
             latest = max(memberships, key=lambda m: m.end_date) if memberships else None
             vigente = latest and latest.end_date >= today and latest.status == Membership.Status.ACTIVE
-            writer.writerow([
+            writer.writerow(safe_row([
                 c.client_code,
                 c.first_name,
                 c.last_name,
@@ -133,7 +134,7 @@ class ClientViewSet(GymScopedMixin, viewsets.ModelViewSet):
                 latest.plan.name if vigente and latest.plan else "",
                 latest.end_date.strftime("%d/%m/%Y") if latest else "",
                 timezone.localtime(c.created_at).strftime("%d/%m/%Y"),
-            ])
+            ]))
         return response
 
     def destroy(self, request, *args, **kwargs):

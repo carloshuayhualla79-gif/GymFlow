@@ -1,4 +1,5 @@
 """Tests de la API de clientes: CRUD, aislamiento multi-tenant, validaciones."""
+import csv
 import io
 from datetime import date, timedelta
 from decimal import Decimal
@@ -396,6 +397,15 @@ def test_export_clients_csv(auth, admin_a, gym_a, make_client):
     lines = [l for l in body.splitlines() if l.strip()]
     assert lines[0].startswith("Código;Nombres;Apellidos")
     assert len(lines) == 2
+
+
+def test_export_clients_neutralizes_formulas(auth, admin_a, gym_a, make_client):
+    """Un nombre malicioso no debe ejecutarse como fórmula al abrir el CSV en Excel."""
+    make_client(gym_a, first_name='=HYPERLINK("http://evil","x")', last_name="@SUM(A1)")
+    resp = auth(admin_a).get("/api/v1/clients/export/")
+    rows = list(csv.reader(io.StringIO(resp.content.decode("utf-8-sig")), delimiter=";"))
+    assert rows[1][1] == "'=HYPERLINK(\"http://evil\",\"x\")"
+    assert rows[1][2] == "'@SUM(A1)"
 
 
 def test_trainer_cannot_export_clients(auth, trainer_a):

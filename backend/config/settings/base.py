@@ -107,7 +107,7 @@ DATABASES = {
 }
 
 # ── Cache ─────────────────────────────────────────────────────────────────────
-# MVP: LocMemCache (sin Redis). Suficiente para 3 pilotos.
+# Desarrollo: un solo proceso. Producción usa DatabaseCache (ver production.py).
 CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.locmem.LocMemCache",

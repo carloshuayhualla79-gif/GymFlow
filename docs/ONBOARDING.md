@@ -160,7 +160,7 @@ En Render se configuran en el servicio web (la mayoría ya están en `render.yam
 |---|---|
 | `SENTRY_DSN` | `https://xxxx@xxxx.ingest.sentry.io/xxxx` |
 
-> Variables **no necesarias** para el MVP (déjalas vacías): R2 (subida de fotos), Redis/Celery, WhatsApp, Stripe/Culqi. El sistema arranca sin ellas.
+> Variables **no necesarias** para el MVP (déjalas vacías): R2 (subida de fotos), WhatsApp, Stripe/Culqi. El sistema arranca sin ellas.
 
 ---
 

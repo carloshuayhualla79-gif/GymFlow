@@ -6,7 +6,6 @@ omit =
     */__init__.py
     */apps.py
     */admin.py
-    */tasks.py
     config/*
     manage.py
 

@@ -9,6 +9,7 @@ services:
       pip install -r requirements/production.txt &&
       python manage.py collectstatic --no-input &&
       python manage.py migrate --no-input &&
+      python manage.py createcachetable &&
       python manage.py create_superadmin &&
       python manage.py seed_billing &&
       python manage.py dedupe_active_memberships &&

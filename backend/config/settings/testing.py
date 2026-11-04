@@ -29,11 +29,6 @@ CACHES = {
     }
 }
 
-# ── Celery síncrono ───────────────────────────────────────────────────────────
-# ALWAYS_EAGER ejecuta las tareas en la misma llamada (sin broker).
-CELERY_TASK_ALWAYS_EAGER = True
-CELERY_TASK_EAGER_PROPAGATES = True
-
 # ── Storage local ─────────────────────────────────────────────────────────────
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},

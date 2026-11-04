@@ -75,15 +75,19 @@ STORAGES = {
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
 }
 
-# ── Sentry ────────────────────────────────────────────────────────────────────
-# MVP: sin Redis — cache en memoria del proceso (suficiente para 3 pilotos)
+# ── Cache ─────────────────────────────────────────────────────────────────────
+# Compartida entre workers de gunicorn: invalidar el dashboard y contar intentos
+# de login debe valer para todos. La tabla la crea createcachetable en el build.
 CACHES = {
     "default": {
-        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
-        "LOCATION": "gymflow-locmem",
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "gymflow_cache",
+        # El límite por defecto (300) expulsaría contadores de rate limit.
+        "OPTIONS": {"MAX_ENTRIES": 10000},
     }
 }
 
+# ── Sentry ────────────────────────────────────────────────────────────────────
 sentry_sdk.init(
     dsn=config("SENTRY_DSN", default=""),
     integrations=[DjangoIntegration()],
@@ -112,6 +116,5 @@ LOGGING = {
     "root": {"handlers": ["console"], "level": "INFO"},
     "loggers": {
         "django": {"handlers": ["console"], "level": "WARNING", "propagate": False},
-        "celery": {"handlers": ["console"], "level": "INFO", "propagate": False},
     },
 }

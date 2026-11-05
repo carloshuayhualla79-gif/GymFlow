@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Dumbbell, ArrowRight, Loader2 } from "lucide-react";
 import api from "@/api/axios";
 import { useAuthStore, type AuthUser } from "@/store/authStore";
@@ -18,6 +18,8 @@ export default function LoginPage() {
 
   const login = useAuthStore((s) => s.login);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const sessionExpired = searchParams.get("sesion") === "expirada";
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -112,6 +114,12 @@ export default function LoginPage() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
+            {sessionExpired && !error && (
+              <p role="status" className="text-sm text-amber-800 bg-amber-50 border border-amber-200 px-3.5 py-2.5 rounded-xl">
+                Tu sesión expiró. Vuelve a ingresar para continuar.
+              </p>
+            )}
+
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1.5">
                 Correo electrónico

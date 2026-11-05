@@ -39,7 +39,8 @@ function processQueue(error: unknown, newToken: string | null) {
 
 function forceLogout() {
   useAuthStore.getState().logout();
-  window.location.replace("/login");
+  // La navegación recarga la app y perdería un toast: el login lee este parámetro.
+  window.location.replace("/login?sesion=expirada");
 }
 
 // ── Response: manejo de 401 con refresh automático ────────────────────────────

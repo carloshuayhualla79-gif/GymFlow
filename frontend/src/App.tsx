@@ -21,6 +21,7 @@ const CashReportPage = lazy(() => import("@/pages/CashReportPage"));
 const AttendancePage = lazy(() => import("@/pages/AttendancePage"));
 const StaffPage = lazy(() => import("@/pages/StaffPage"));
 const GymsPage = lazy(() => import("@/pages/GymsPage"));
+const NotFoundPage = lazy(() => import("@/pages/NotFoundPage"));
 
 function PageFallback() {
   return (
@@ -74,8 +75,7 @@ export default function App() {
           {/* Raíz → dashboard */}
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
 
-          {/* 404 → dashboard */}
-          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Suspense>
     </BrowserRouter>

@@ -11,6 +11,7 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 
 from core.csv_export import safe_row
+from core.dates import local_day_end, local_day_start
 from core.mixins import GymScopedMixin, resolve_gym_id
 from core.permissions import IsGymAdmin, IsTrainer, HasActiveSubscription
 from .models import Payment
@@ -20,9 +21,11 @@ from .services import PaymentService
 
 def _parse_date_param(value: str) -> date:
     try:
-        return date.fromisoformat(value)
-    except ValueError:
+        parsed = date.fromisoformat(value)
+        local_day_end(parsed)  # 9999-12-31 no tiene día siguiente representable.
+    except (ValueError, OverflowError):
         raise ValidationError({value: f"Formato de fecha inválido: '{value}'. Use YYYY-MM-DD."})
+    return parsed
 
 
 class PaymentViewSet(
@@ -52,9 +55,9 @@ class PaymentViewSet(
         if v := p.get("method", "").strip():
             qs = qs.filter(method=v)
         if v := p.get("date_from", "").strip():
-            qs = qs.filter(created_at__date__gte=_parse_date_param(v))
+            qs = qs.filter(created_at__gte=local_day_start(_parse_date_param(v)))
         if v := p.get("date_to", "").strip():
-            qs = qs.filter(created_at__date__lte=_parse_date_param(v))
+            qs = qs.filter(created_at__lt=local_day_end(_parse_date_param(v)))
         return qs
 
     @action(detail=False, methods=["get"],

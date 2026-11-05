@@ -55,6 +55,10 @@ class Membership(models.Model):
     class Meta:
         db_table = "memberships"
         ordering = ["-created_at"]
+        indexes = [
+            # Membresías por vencer y alertas de cada gimnasio.
+            models.Index(fields=["gym", "status", "end_date"], name="memberships_gym_status_end_idx"),
+        ]
 
     def __str__(self):
         return f"{self.client} — {self.plan} ({self.status})"

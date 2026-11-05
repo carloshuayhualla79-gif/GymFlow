@@ -6,6 +6,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from core.dates import local_day_end
 from core.mixins import resolve_gym_id
 from core.permissions import IsGymAdmin, HasActiveSubscription
 from core.permissions import IsSuperAdmin
@@ -60,7 +61,8 @@ class CashReportView(APIView):
         if day_str:
             try:
                 day = date.fromisoformat(day_str)
-            except ValueError:
+                local_day_end(day)  # 9999-12-31 no tiene día siguiente representable.
+            except (ValueError, OverflowError):
                 raise ValidationError({"date": "Formato inválido. Usa YYYY-MM-DD."})
         else:
             day = timezone.localdate()

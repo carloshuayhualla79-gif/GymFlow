@@ -38,6 +38,10 @@ class Payment(models.Model):
     class Meta:
         db_table = "payments"
         ordering = ["-created_at"]
+        indexes = [
+            # Listado de pagos e ingresos por período de cada gimnasio.
+            models.Index(fields=["gym", "-created_at"], name="payments_gym_created_idx"),
+        ]
 
     def __str__(self):
         return f"{self.client} — {self.amount} {self.currency} ({self.method})"

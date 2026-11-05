@@ -7,6 +7,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 
+from core.dates import local_day_end, local_day_start
 from core.mixins import GymScopedMixin, resolve_gym_id
 from core.permissions import IsGymAdmin, IsTrainer, HasActiveSubscription
 from .models import Attendance
@@ -16,9 +17,11 @@ from .services import AttendanceService, DuplicateCheckInError
 
 def _parse_date_param(value: str) -> date:
     try:
-        return date.fromisoformat(value)
-    except ValueError:
+        parsed = date.fromisoformat(value)
+        local_day_end(parsed)  # 9999-12-31 no tiene día siguiente representable.
+    except (ValueError, OverflowError):
         raise ValidationError({value: f"Formato de fecha inválido: '{value}'. Use YYYY-MM-DD."})
+    return parsed
 
 
 class AttendanceViewSet(
@@ -52,9 +55,9 @@ class AttendanceViewSet(
         if client_id:
             qs = qs.filter(client_id=client_id)
         if date_from:
-            qs = qs.filter(check_in_time__date__gte=_parse_date_param(date_from))
+            qs = qs.filter(check_in_time__gte=local_day_start(_parse_date_param(date_from)))
         if date_to:
-            qs = qs.filter(check_in_time__date__lte=_parse_date_param(date_to))
+            qs = qs.filter(check_in_time__lt=local_day_end(_parse_date_param(date_to)))
         # Explícito (no fiarse solo del Meta.ordering del modelo): el check-in
         # recién registrado debe aparecer primero en el historial del día, no
         # en una página siguiente.

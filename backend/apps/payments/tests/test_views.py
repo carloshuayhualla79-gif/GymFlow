@@ -1,6 +1,7 @@
 """Tests de la API de pagos: creación (admin), filtros, permisos."""
 import csv
 import io
+from datetime import datetime, timezone as dt_timezone
 
 import pytest
 
@@ -132,6 +133,26 @@ def test_export_returns_csv_with_rows(auth, admin_a, gym_a, make_client, make_pl
     lines = [l for l in body.splitlines() if l.strip()]
     assert lines[0].startswith("Fecha;Hora;Cliente")
     assert len(lines) == 2  # cabecera + 1 pago
+
+
+def test_date_filters_use_local_day_boundaries(auth, admin_a, gym_a, make_client, make_plan):
+    """Un pago a las 23:30 de Lima ya es el día siguiente en UTC: cuenta para su día local."""
+    from apps.payments.services import PaymentService
+    c = make_client(gym_a); p = make_plan(gym_a)
+    late = PaymentService.create_with_membership(gym_id=gym_a.id, client_id=c.id, plan_id=p.id, amount="80", method="cash")
+    next_day = PaymentService.create_with_membership(gym_id=gym_a.id, client_id=c.id, plan_id=p.id, amount="80", method="cash")
+    Payment.objects.filter(pk=late.pk).update(created_at=datetime(2026, 3, 16, 4, 30, tzinfo=dt_timezone.utc))
+    Payment.objects.filter(pk=next_day.pk).update(created_at=datetime(2026, 3, 16, 5, 0, tzinfo=dt_timezone.utc))
+
+    day_15 = {"date_from": "2026-03-15", "date_to": "2026-03-15"}
+    assert [r["id"] for r in auth(admin_a).get(PAYMENTS_URL, day_15).data["results"]] == [str(late.pk)]
+    day_16 = {"date_from": "2026-03-16", "date_to": "2026-03-16"}
+    assert [r["id"] for r in auth(admin_a).get(PAYMENTS_URL, day_16).data["results"]] == [str(next_day.pk)]
+
+
+def test_extreme_dates_do_not_crash(auth, admin_a):
+    assert auth(admin_a).get(PAYMENTS_URL, {"date_to": "9999-12-31"}).status_code == 400
+    assert auth(admin_a).get(PAYMENTS_URL, {"date_from": "0001-01-01"}).status_code == 200
 
 
 def test_export_neutralizes_formulas(auth, admin_a, gym_a, make_client, make_plan):

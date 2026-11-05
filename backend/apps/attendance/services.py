@@ -6,6 +6,7 @@ from rest_framework.exceptions import ValidationError
 
 from apps.clients.models import Client
 from apps.memberships.models import Membership
+from core.dates import local_day_start
 from .models import Attendance
 
 
@@ -73,7 +74,7 @@ class AttendanceService:
             .distinct()
         )
         checked_in_recently_ids = (
-            Attendance.objects.filter(gym_id=gym_id, check_in_time__date__gte=cutoff)
+            Attendance.objects.filter(gym_id=gym_id, check_in_time__gte=local_day_start(cutoff))
             .values_list("client_id", flat=True)
             .distinct()
         )

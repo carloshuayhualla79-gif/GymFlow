@@ -11,6 +11,7 @@ from apps.memberships.models import Membership
 from apps.payments.models import Payment
 from apps.attendance.models import Attendance
 from apps.gyms.models import Gym
+from core.dates import local_day_end, local_day_start
 
 MONTH_NAMES_ES = [
     "", "Ene", "Feb", "Mar", "Abr", "May", "Jun",
@@ -79,8 +80,10 @@ class DashboardService:
         today = timezone.localdate()
         first_day_this_month = today.replace(day=1)
         first_day_last_month = (first_day_this_month - timedelta(days=1)).replace(day=1)
-        last_day_last_month = first_day_this_month - timedelta(days=1)
         expiry_cutoff = today + timedelta(days=7)
+        today_start = local_day_start(today)
+        today_end = local_day_end(today)
+        month_start = local_day_start(first_day_this_month)
 
         active_clients = Client.objects.filter(
             gym_id=gym_id, status=Client.Status.ACTIVE, deleted_at__isnull=True
@@ -90,7 +93,7 @@ class DashboardService:
             Payment.objects.filter(
                 gym_id=gym_id,
                 status=Payment.Status.COMPLETED,
-                created_at__date__gte=first_day_this_month,
+                created_at__gte=month_start,
             ).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
         )
 
@@ -98,13 +101,13 @@ class DashboardService:
             Payment.objects.filter(
                 gym_id=gym_id,
                 status=Payment.Status.COMPLETED,
-                created_at__date__gte=first_day_last_month,
-                created_at__date__lte=last_day_last_month,
+                created_at__gte=local_day_start(first_day_last_month),
+                created_at__lt=month_start,
             ).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
         )
 
         checkins_today = Attendance.objects.filter(
-            gym_id=gym_id, check_in_time__date=today
+            gym_id=gym_id, check_in_time__gte=today_start, check_in_time__lt=today_end
         ).count()
 
         expiring_soon_count = (
@@ -124,7 +127,8 @@ class DashboardService:
             Payment.objects.filter(
                 gym_id=gym_id,
                 status=Payment.Status.COMPLETED,
-                created_at__date=today,
+                created_at__gte=today_start,
+                created_at__lt=today_end,
             ).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
         )
 
@@ -147,7 +151,7 @@ class DashboardService:
             Payment.objects.filter(
                 gym_id=gym_id,
                 status=Payment.Status.COMPLETED,
-                created_at__date__gte=series_start,
+                created_at__gte=local_day_start(series_start),
             )
             .annotate(m=TruncMonth("created_at"))
             .values("m")
@@ -177,7 +181,7 @@ class DashboardService:
         week_start = today - timedelta(days=6)
         day_rows = (
             Attendance.objects.filter(
-                gym_id=gym_id, check_in_time__date__gte=week_start
+                gym_id=gym_id, check_in_time__gte=local_day_start(week_start)
             )
             .annotate(day=TruncDate("check_in_time"))
             .values("day")
@@ -198,7 +202,7 @@ class DashboardService:
             Payment.objects.filter(
                 gym_id=gym_id,
                 status=Payment.Status.COMPLETED,
-                created_at__date__gte=first_day_this_month,
+                created_at__gte=month_start,
             )
             .values("membership__plan__name")
             .annotate(total=Sum("amount"), count=Count("id"))
@@ -285,7 +289,8 @@ class DashboardService:
         payments = Payment.objects.filter(
             gym_id=gym_id,
             status=Payment.Status.COMPLETED,
-            created_at__date=day,
+            created_at__gte=local_day_start(day),
+            created_at__lt=local_day_end(day),
         )
 
         agg = (
@@ -381,7 +386,7 @@ class DashboardService:
             .distinct()
         )
         checked_in_ids = (
-            Attendance.objects.filter(gym_id=gym_id, check_in_time__date__gte=at_risk_cutoff)
+            Attendance.objects.filter(gym_id=gym_id, check_in_time__gte=local_day_start(at_risk_cutoff))
             .values_list("client_id", flat=True)
             .distinct()
         )

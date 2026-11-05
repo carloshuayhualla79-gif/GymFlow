@@ -28,6 +28,10 @@ class Attendance(models.Model):
     class Meta:
         db_table = "attendance"
         ordering = ["-check_in_time"]
+        indexes = [
+            # Historial y asistencia por período de cada gimnasio.
+            models.Index(fields=["gym", "-check_in_time"], name="attendance_gym_time_idx"),
+        ]
         constraints = [
             UniqueConstraint(
                 TruncDate("check_in_time"),

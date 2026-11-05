@@ -1,10 +1,31 @@
 """Tests del dashboard: stats/alerts por rol y aislamiento."""
+from datetime import datetime, timezone as dt_timezone
+
 import pytest
 
 pytestmark = pytest.mark.django_db
 
 STATS_URL = "/api/v1/dashboard/stats/"
 ALERTS_URL = "/api/v1/dashboard/alerts/"
+CASH_URL = "/api/v1/dashboard/cash-report/"
+
+
+def test_cash_report_uses_local_day_boundaries(auth, admin_a, gym_a, make_client, make_plan):
+    """Un pago a las 23:30 de Lima ya es el día siguiente en UTC: cuenta para su día local."""
+    from apps.payments.models import Payment
+    from apps.payments.services import PaymentService
+    c = make_client(gym_a); p = make_plan(gym_a)
+    payment = PaymentService.create_with_membership(
+        gym_id=gym_a.id, client_id=c.id, plan_id=p.id, amount="80", method="cash"
+    )
+    Payment.objects.filter(pk=payment.pk).update(created_at=datetime(2026, 3, 16, 4, 30, tzinfo=dt_timezone.utc))
+
+    assert auth(admin_a).get(CASH_URL, {"date": "2026-03-15"}).data["count"] == 1
+    assert auth(admin_a).get(CASH_URL, {"date": "2026-03-16"}).data["count"] == 0
+
+
+def test_cash_report_extreme_date_returns_400(auth, admin_a):
+    assert auth(admin_a).get(CASH_URL, {"date": "9999-12-31"}).status_code == 400
 
 
 def test_gym_admin_gets_stats(auth, admin_a):

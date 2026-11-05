@@ -1,9 +1,30 @@
 """Tests del endpoint de check-in: 201 / 200 denegado / 409 duplicado."""
+from datetime import datetime, timezone as dt_timezone
+
 import pytest
 
 pytestmark = pytest.mark.django_db
 
 CHECKIN_URL = "/api/v1/attendance/check-in/"
+ATTENDANCE_URL = "/api/v1/attendance/"
+
+
+def test_date_filters_use_local_day_boundaries(auth, admin_a, gym_a, make_client):
+    """Una entrada a las 23:30 de Lima ya es el día siguiente en UTC: cuenta para su día local."""
+    from apps.attendance.models import Attendance
+    attendance = Attendance.objects.create(gym=gym_a, client=make_client(gym_a))
+    Attendance.objects.filter(pk=attendance.pk).update(
+        check_in_time=datetime(2026, 3, 16, 4, 30, tzinfo=dt_timezone.utc)
+    )
+
+    day_15 = {"date_from": "2026-03-15", "date_to": "2026-03-15"}
+    assert auth(admin_a).get(ATTENDANCE_URL, day_15).data["count"] == 1
+    day_16 = {"date_from": "2026-03-16", "date_to": "2026-03-16"}
+    assert auth(admin_a).get(ATTENDANCE_URL, day_16).data["count"] == 0
+
+
+def test_extreme_date_filter_returns_400(auth, admin_a):
+    assert auth(admin_a).get(ATTENDANCE_URL, {"date_to": "9999-12-31"}).status_code == 400
 
 
 def test_checkin_active_returns_201(auth, trainer_a, gym_a, make_client, make_plan, make_membership):
